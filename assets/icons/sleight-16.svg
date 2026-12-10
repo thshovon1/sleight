@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sleight icon, hand-tuned for 16 px: the front card sits on whole pixels (4-12, 2-14) with a 1 px gap around it, and the back cards are a shade deeper than the master's so they hold up on a light toolbar. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5A8DFF"/><stop offset="1" stop-color="#5B3FEA"/></linearGradient>
+    <linearGradient id="back" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8FAAFF"/><stop offset="1" stop-color="#8A73F0"/></linearGradient>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16">
+      <rect width="16" height="16" fill="#fff"/>
+      <rect x="3" y="1" width="10" height="14" rx="2.5" fill="#000"/>
+    </mask>
+  </defs>
+  <g mask="url(#cut)">
+    <rect x="4" y="2" width="8" height="12" rx="1.5" fill="url(#back)" transform="rotate(-27 8 15.5)"/>
+    <rect x="4" y="2" width="8" height="12" rx="1.5" fill="url(#back)" transform="rotate(27 8 15.5)"/>
+  </g>
+  <rect x="4" y="2" width="8" height="12" rx="1.5" fill="url(#g)"/>
+  <circle cx="10" cy="5" r="1" fill="#fff"/>
+  <path d="M5 12L7.5 8L9 10L10 9L11 12Z" fill="#fff"/>
+</svg>

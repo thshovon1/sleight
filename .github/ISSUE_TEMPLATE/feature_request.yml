@@ -1,0 +1,29 @@
+name: Idea or feature request
+description: Suggest something that would make Sleight better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the situation and what gets in the way today. A real example helps most.
+      placeholder: When I upload receipts to my expense tool, I always crop them first, and …
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: Your idea, if you have one. Rough is fine.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What do you do instead today?
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Sleight's principles
+      description: Sleight stays private (no network requests), asks for few permissions, and costs nothing on a page until you click an upload button.
+      options:
+        - label: My idea fits these, or I've explained why it's worth an exception.
+          required: true

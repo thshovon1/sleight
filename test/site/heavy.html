@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Heavy page</title>
+<!-- A busy single-page app: a large DOM that keeps changing, a few web components with shadow roots. -->
+<body>
+<div id="feed"></div>
+<input type="file" id="late" accept="image/*" hidden>
+<script>
+  const feed = document.getElementById('feed');
+  customElements.define('x-card', class extends HTMLElement {
+    connectedCallback() { if (!this.shadowRoot) this.attachShadow({ mode: 'open' }).innerHTML = '<div><span>card</span><b>x</b></div>'; }
+  });
+  function item(i) {
+    const d = document.createElement('article');
+    d.innerHTML = `<header><a href="#">user ${i}</a><time>now</time></header><p>${'lorem ipsum '.repeat(8)}</p>` +
+      `<footer><button>like</button><button>share</button>${i % 20 === 0 ? '<x-card></x-card>' : ''}</footer>`;
+    return d;
+  }
+  for (let i = 0; i < 3000; i++) feed.append(item(i));
+  let n = 3000;
+  window.__mutating = true;
+  setInterval(() => {
+    if (!window.__mutating) return;
+    for (let k = 0; k < 30; k++) feed.prepend(item(n++));
+    for (let k = 0; k < 30; k++) feed.lastElementChild.remove();
+    document.title = `Heavy page ${n}`;
+  }, 50);
+</script>

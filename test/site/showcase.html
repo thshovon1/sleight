@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>Report a problem</title>
+<!--
+  A made-up help-desk form, used only to photograph Sleight for the README
+  (test/e2e/media.spec.ts). It belongs to no real product.
+-->
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #fff; --line: #e3e6eb; --text: #1a1d23; --text-2: #5d6470; --field: #fff;
+    --accent: #0f766e; --accent-text: #fff; --chip: #eef1f4;
+    font: 14px/1.5 Inter, system-ui, sans-serif; color: var(--text); background: var(--bg);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111317; --card: #181b20; --line: #2a2e35; --text: #e8eaee; --text-2: #9aa1ad; --field: #14161a; --accent: #2bb3a5; --accent-text: #08201d; --chip: #22262c; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  header { display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 28px; border-bottom: 1px solid var(--line); background: var(--card); }
+  .mark { width: 22px; height: 22px; border-radius: 6px; background: linear-gradient(135deg, var(--accent), #0e7490); }
+  header b { font-weight: 600; letter-spacing: -0.01em; }
+  header nav { margin-left: 28px; display: flex; gap: 22px; color: var(--text-2); }
+  header nav span:last-child { color: var(--text); }
+  .avatar { margin-left: auto; width: 28px; height: 28px; border-radius: 50%; background: var(--chip); }
+  main { max-width: 680px; margin: 40px 0 0 96px; }
+  h1 { font-size: 24px; font-weight: 650; letter-spacing: -0.02em; margin: 0 0 4px; }
+  .lede { color: var(--text-2); margin: 0 0 24px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; }
+  label.f { display: block; font-weight: 550; margin: 0 0 6px; }
+  .input { height: 38px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); padding: 8px 12px; color: var(--text); margin-bottom: 16px; }
+  .area { height: 96px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); padding: 10px 12px; color: var(--text-2); margin-bottom: 16px; }
+  .attach { display: flex; align-items: center; gap: 12px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-weight: 550; cursor: pointer; }
+  .btn svg { width: 16px; height: 16px; }
+  .hint { color: var(--text-2); font-size: 13px; }
+  .foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .primary { background: var(--accent); border-color: transparent; color: var(--accent-text); }
+</style>
+</head>
+<body>
+<header><span class="mark"></span><b>Helpdesk</b><nav><span>Tickets</span><span>Knowledge base</span><span>New request</span></nav><span class="avatar"></span></header>
+<main>
+  <h1>Report a problem</h1>
+  <p class="lede">Tell us what went wrong. A screenshot helps us fix it faster.</p>
+  <div class="card">
+    <label class="f">Subject</label>
+    <div class="input">Sync fails after the latest update</div>
+    <label class="f">Attachments</label>
+    <div class="attach">
+      <button class="btn" id="attach" type="button">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 4.5 5.4 9.6a1.4 1.4 0 0 0 2 2l5.3-5.3a2.8 2.8 0 0 0-4-4L3.4 7.6a4.2 4.2 0 0 0 6 6l4.1-4.1"/></svg>
+        Add files
+      </button>
+      <input type="file" id="files" multiple hidden>
+      <span class="hint">Images, PDFs or logs, up to 25 MB each</span>
+    </div>
+    <label class="f" style="margin-top:18px">What happened?</label>
+    <div class="area">Every sync since this morning stops with an error. Screenshot attached.</div>
+    <div class="foot"><button class="btn">Cancel</button><button class="btn primary">Send report</button></div>
+  </div>
+</main>
+<script>document.getElementById('attach').addEventListener('click', () => document.getElementById('files').click());</script>
+</body>
+</html>

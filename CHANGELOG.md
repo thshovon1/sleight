@@ -1,0 +1,86 @@
+# Changelog
+
+All notable changes to Sleight are listed here. Versions before 1.4.1 were released before this repository's history begins. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.4.1] - 2026-12-10
+
+### Fixed
+
+- **Crop view no longer flickers.** With classic scrollbars, as Chrome shows them on Windows, the panel measured the crop view 8 px short, so the view scrolled. The scrollbar then narrowed it, the size line rewrapped, and the panel kept switching between two heights. The panel now reads the crop view's real padding.
+- **No leftover scrollbar after picking several files.** When the "Attach N files" bar appeared, the panel measured its grid while a scrollbar narrowed it, and sized itself a few pixels short. Chrome then kept the scrollbar for good. The panel now measures its content at full width.
+- The panel measures its layout, not its entrance animation, so a size taken while it scales in is never a few pixels short.
+
+### Added
+
+- `npm run media` rebuilds the README pictures from the real extension (`test/e2e/media.spec.ts`, `scripts/make-media.mjs`).
+- Regression tests for all three sizing fixes. Each one fails on 1.4.0 and passes now in a headed run with classic scrollbars.
+
+## 1.4.0 - 2026-12-10
+
+### Added
+
+- **The system clipboard, not just pictures.** Files copied in File Explorer (Ctrl+C) appear in the Clipboard column under their own names, alongside screenshots and copied images from any app.
+- Several copied files show as a grid with a count; on fields that take several, **Attach all** attaches them together.
+- The clipboard is read again whenever you come back to the panel, and Ctrl+V in the panel works too.
+- A sticky "Reading…" status while large files are read.
+
+### Changed
+
+- The clipboard is read on every page, including pages and cross-origin frames whose Permissions-Policy blocks clipboard access.
+- The panel starts reading the clipboard and the download list as soon as it loads, before it knows which field it is for.
+- Faster to open: 88 ms first open and 50 ms after that (from 110 ms and 66 ms).
+- Smaller service worker (about 7 KB). It only wakes for Sleight's own work.
+
+### Fixed
+
+- Attaching a large copied file no longer crashes the page's renderer: the bytes are copied in 8 MB parts first.
+- Copied folders, and files moved or deleted since they were copied, are left out instead of failing on attach.
+
+## 1.3.2 - 2026-12-10
+
+### Added
+
+- File pickers a site opens from script reach Sleight too, as Microsoft Teams and other chat and mail apps do. This covers file fields the site never adds to the page, and `showPicker()`. It is done by a 1.6 KB hook in the page's own world.
+
+## 1.3.1 - 2026-12-10
+
+### Changed
+
+- Finished panel header: a ⋯ options menu with the per-site switch and settings, and a separate close button.
+
+## 1.3.0 - 2026-12-10
+
+### Changed
+
+- **Framepick is now Sleight**, with a new "Pick a card" icon. Updating in place keeps your settings, including the sites you turned off.
+
+## 1.2.0 - 2026-12-10
+
+### Added
+
+- A design system (`src/ui/tokens.css`) shared by the panel, the toolbar menu, the settings page and the capture overlay. It covers light and dark themes, and every colour pair meets WCAG AA.
+- A preview cache: small previews of downloaded pictures, so later opens skip decoding.
+
+### Changed
+
+- Pictures are decoded and shrunk in a worker, never on the panel's main thread.
+
+### Fixed
+
+- Fixes from a module-by-module review, each with an edge-case test.
+
+## 1.1.0 - 2026-12-10
+
+### Changed
+
+- **No setup.** It works on every site as soon as it is installed. Per-site enabling was replaced by a per-site off switch.
+- New panel layout: Clipboard on the left, Recent downloads on the right, **Show all files** on top.
+- When there is nothing useful to show, the system dialog opens straight away.
+
+## 1.0.0 - 2026-12-09
+
+### Added
+
+- First release, as Framepick: a panel in place of the file dialog, with the clipboard image, recent downloads filtered by the field's `accept` rule, crop, and **Capture area**.
+
+[1.4.1]: ../../releases/tag/v1.4.1

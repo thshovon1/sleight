@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Build output (rebuilt by npm run build / npm run release)
+dist/
+release/
+
+# Test output
+test-results/
+playwright-report/
+.cache/
+
+# Editors and systems
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+*.swp
+
+# Local environment
+.env
+.env.*

@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "Sleight",
+  "description": "Click any upload button and pick from your clipboard (screenshots, copied files) or recent downloads, without digging through folders.",
+  "version": "0.0.0",
+  "minimum_chrome_version": "123",
+  "icons": {
+    "16": "icons/sleight-16.png",
+    "32": "icons/sleight-32.png",
+    "48": "icons/sleight-48.png",
+    "128": "icons/sleight-128.png"
+  },
+  "action": {
+    "default_title": "Sleight",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/sleight-16.png",
+      "32": "icons/sleight-32.png"
+    }
+  },
+  "background": { "service_worker": "sw.js" },
+  "permissions": ["downloads", "scripting", "storage", "clipboardRead"],
+  "host_permissions": ["<all_urls>"],
+  "content_scripts": [
+    {
+      "matches": ["https://*/*", "http://*/*"],
+      "js": ["hook.js"],
+      "world": "MAIN",
+      "all_frames": true,
+      "match_origin_as_fallback": true,
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://*/*", "http://*/*"],
+      "js": ["content.js"],
+      "all_frames": true,
+      "match_origin_as_fallback": true,
+      "run_at": "document_idle"
+    }
+  ],
+  "options_ui": { "page": "settings.html", "open_in_tab": true },
+  "web_accessible_resources": [
+    {
+      "resources": ["chooser.html"],
+      "matches": ["https://*/*", "http://*/*"],
+      "use_dynamic_url": true
+    }
+  ],
+  "commands": {
+    "capture-area": { "description": "Capture an area of this page" }
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' blob: data: file:; object-src 'none'; base-uri 'none'; form-action 'none'"
+  }
+}

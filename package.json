@@ -1,0 +1,43 @@
+{
+  "name": "sleight",
+  "version": "1.4.1",
+  "private": true,
+  "description": "Click any upload button and pick from your clipboard (screenshots, copied files) or recent downloads, without digging through folders.",
+  "license": "MIT",
+  "keywords": [
+    "chrome-extension",
+    "manifest-v3",
+    "file-picker",
+    "upload",
+    "clipboard",
+    "downloads",
+    "screenshot"
+  ],
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json && tsc -p test/tsconfig.json",
+    "icons": "node scripts/make-icons.mjs",
+    "fixtures": "node scripts/make-fixtures.mjs",
+    "test:unit": "node --test --experimental-strip-types --no-warnings test/unit/*.test.ts",
+    "test:e2e": "node scripts/e2e.mjs",
+    "test": "npm run typecheck && npm run build && npm run test:unit && npm run test:e2e",
+    "package": "node scripts/package.mjs",
+    "release": "npm run typecheck && npm run build && npm run package",
+    "media": "node scripts/make-media.mjs"
+  },
+  "engines": {
+    "node": ">=22.6"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/chrome": "0.3.10",
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.0.2"
+  }
+}

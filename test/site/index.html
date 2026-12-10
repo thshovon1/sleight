@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sleight upload lab</title>
+<style>
+  body { font: 14px/1.45 system-ui, sans-serif; margin: 24px; color: #1b1f24; }
+  section { border: 1px solid #d8dce2; border-radius: 8px; padding: 12px 14px; margin: 0 0 12px; max-width: 760px; }
+  h2 { font-size: 14px; margin: 0 0 8px; }
+  pre { margin: 6px 0 0; font-size: 12px; color: #444; white-space: pre-wrap; }
+  .fake { display: inline-block; padding: 6px 12px; border-radius: 6px; background: #2456d6; color: #fff; cursor: pointer; user-select: none; }
+  iframe { border: 1px solid #ccc; width: 560px; height: 300px; }
+</style>
+</head>
+<body>
+<h1>Upload lab</h1>
+
+<section><h2>Single image</h2>
+  <label for="single">Profile photo</label> <input type="file" id="single" accept="image/*">
+  <pre id="single-out"></pre></section>
+
+<section><h2>Multiple images</h2>
+  <label for="multi">Gallery</label> <input type="file" id="multi" accept="image/png,image/jpeg,image/gif,image/webp" multiple>
+  <pre id="multi-out"></pre></section>
+
+<section><h2>Label around a hidden input</h2>
+  <label id="label-wrap" class="fake">Choose cover image <input type="file" id="labelled" accept="image/*" style="display:none"></label>
+  <pre id="labelled-out"></pre></section>
+
+<section><h2>Custom button forwarding to a hidden input</h2>
+  <div class="fake" id="custom-btn" role="button" tabindex="0">Add photo</div>
+  <input type="file" id="hidden-input" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4" multiple style="display:none">
+  <pre id="hidden-input-out"></pre></section>
+
+<section><h2>Two uploaders</h2>
+  <label for="up-a">Front</label> <input type="file" id="up-a" accept="image/*">
+  <label for="up-b">Back</label> <input type="file" id="up-b" accept="image/*">
+  <pre id="up-a-out"></pre><pre id="up-b-out"></pre></section>
+
+<section><h2>CV (PDF only)</h2>
+  <label for="pdf">Upload your CV</label> <input type="file" id="pdf" accept=".pdf,application/pdf">
+  <pre id="pdf-out"></pre></section>
+
+<section><h2>Any file</h2>
+  <label for="generic">Attachment</label> <input type="file" id="generic">
+  <pre id="generic-out"></pre></section>
+
+<section><h2>Documents or images</h2>
+  <label for="mixed">Supporting document</label> <input type="file" id="mixed" accept="image/*,.pdf,.docx">
+  <pre id="mixed-out"></pre></section>
+
+<section><h2>Folder and camera</h2>
+  <input type="file" id="dir" webkitdirectory> <input type="file" id="cam" accept="image/*" capture="environment">
+  <pre id="dir-out"></pre><pre id="cam-out"></pre></section>
+
+<section><h2>JPEG only</h2>
+  <label for="jpeg-only">Passport photo</label> <input type="file" id="jpeg-only" accept="image/jpeg">
+  <pre id="jpeg-only-out"></pre></section>
+
+<section><h2>Disappearing field</h2>
+  <div id="vanish-box"><label for="vanish">Temporary</label> <input type="file" id="vanish" accept="image/*"></div>
+  <pre id="vanish-out"></pre></section>
+
+<section><h2>Inside a form</h2>
+  <form id="form" action="/submitted" method="post">
+    <label for="form-input">Avatar</label> <input type="file" id="form-input" name="avatar" accept="image/png,image/jpeg">
+    <button type="submit">Save profile</button>
+  </form>
+  <pre id="form-input-out"></pre></section>
+
+<section><h2>Same-origin frame</h2>
+  <iframe id="same-frame" src="/frame.html?same" title="same-origin uploader"></iframe></section>
+
+<section><h2>Cross-origin frame (not enabled)</h2>
+  <iframe id="cross-frame" title="cross-origin uploader"></iframe></section>
+
+<script src="/recorder.js"></script>
+<script>
+  document.getElementById('custom-btn').addEventListener('click', () => document.getElementById('hidden-input').click());
+  document.getElementById('custom-btn').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); document.getElementById('hidden-input').click(); } });
+  const cross = new URL(location.href); cross.hostname = cross.hostname === 'localhost' ? '127.0.0.1' : 'localhost'; cross.pathname = '/frame.html'; cross.search = '?cross';
+  document.getElementById('cross-frame').src = cross.href;
+  window.__submits = 0;
+  document.getElementById('form').addEventListener('submit', (e) => { e.preventDefault(); window.__submits++; });
+</script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Upload buttons that make their own field</title>
+<style>
+  body { font: 15px system-ui, sans-serif; margin: 24px; }
+  section { margin: 0 0 22px; }
+  .menu { display: inline-block; position: relative; }
+  .menu [role=menu] { position: absolute; top: 100%; left: 0; background: #fff; border: 1px solid #ccc; padding: 4px; }
+  pre { margin: 6px 0 0; }
+</style>
+</head>
+<body>
+<h1>Upload buttons that make their own field</h1>
+
+<section><h2>Field made in memory, as chat apps do</h2>
+  <!-- Paperclip, then a menu item that makes an input, never adds it to the page, and calls click(). -->
+  <div class="menu">
+    <button id="attach-btn" type="button" aria-label="Attach file" aria-haspopup="menu">📎 Attach</button>
+    <div role="menu" id="attach-menu" hidden>
+      <button role="menuitem" id="upload-device" type="button">Upload from this device</button>
+    </div>
+  </div>
+  <pre id="detached-out"></pre></section>
+
+<section><h2>Field made in memory, for pictures only</h2>
+  <button id="detached-image-btn" type="button">Add photo</button>
+  <pre id="detached-image-out"></pre></section>
+
+<section><h2>showPicker() on a field in the page</h2>
+  <input type="file" id="picker-input" accept="image/*" hidden>
+  <button id="picker-btn" type="button">Choose a picture</button>
+  <pre id="picker-input-out"></pre></section>
+
+<section><h2>showPicker() on a field made in memory</h2>
+  <button id="detached-picker-btn" type="button">Pick files</button>
+  <pre id="detached-picker-out"></pre></section>
+
+<script src="/recorder.js"></script>
+<script>
+  window.__clicks = 0;
+  window.__made = [];
+  // An input that exists only in memory, the way many single-page apps open their picker.
+  function makeField(id, opts) {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.id = id;
+    if (opts.multiple) input.multiple = true;
+    if (opts.accept) input.accept = opts.accept;
+    input.addEventListener('click', () => { window.__clicks++; input.value = ''; });
+    window.__watch(input);
+    window.__made.push(input);
+    return input;
+  }
+  const menu = document.getElementById('attach-menu');
+  document.getElementById('attach-btn').addEventListener('click', () => { menu.hidden = !menu.hidden; });
+  document.getElementById('upload-device').addEventListener('click', () => {
+    menu.hidden = true;
+    document.getElementById('attach-btn').focus(); // menus hand focus back to their button
+    makeField('detached', { multiple: true }).click();
+  });
+  document.getElementById('detached-image-btn').addEventListener('click', () => {
+    makeField('detached-image', { accept: 'image/png,image/jpeg' }).click();
+  });
+  document.getElementById('picker-btn').addEventListener('click', () => document.getElementById('picker-input').showPicker());
+  document.getElementById('detached-picker-btn').addEventListener('click', () => makeField('detached-picker', { multiple: true }).showPicker());
+  // Run while the page loads, with no click from the user: Chrome opens nothing.
+  if (location.hash === '#no-gesture') {
+    const i = makeField('no-gesture', {});
+    i.click();
+    try { i.showPicker(); window.__noGesture = 'opened'; } catch (e) { window.__noGesture = e.name; }
+  }
+  // Whether any made field is still in the page (it should not be once Sleight is done with it).
+  window.__inPage = () => window.__made.some((i) => i.isConnected) || !!document.querySelector('sleight-holder');
+</script>
+</body>
+</html>

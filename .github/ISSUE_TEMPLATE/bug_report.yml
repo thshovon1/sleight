@@ -1,0 +1,76 @@
+name: Bug report
+description: Something in Sleight doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this.
+        **Security problems** (for example, a website reading something through Sleight beyond the file you picked) should be reported privately: see SECURITY.md.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+      placeholder: |
+        I clicked "Add photo" on a social site. I expected Sleight to show my screenshot, but the panel was empty.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Take a screenshot with Win+Shift+S
+        2. Open a photo upload on …
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: site
+    attributes:
+      label: Kind of site and field
+      description: Please don't paste private URLs. A public site, or a description like "a PDF field on a job application form", is enough.
+      placeholder: A photo upload on a public social site
+  - type: input
+    id: version
+    attributes:
+      label: Sleight version
+      description: Shown on Sleight's card in chrome://extensions.
+      placeholder: 1.4.1
+    validations:
+      required: true
+  - type: input
+    id: chrome
+    attributes:
+      label: Chrome version
+      description: From chrome://version.
+      placeholder: "143.0.7499.40"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS
+        - Linux
+        - ChromeOS
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: native
+    attributes:
+      label: With Sleight turned off for the site, does the field work?
+      options:
+        - "Yes"
+        - "No"
+        - Didn't try
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or anything else
+      description: Errors from the console of the page or of Sleight's service worker (chrome://extensions, then "service worker") help a lot.
