@@ -1,3 +1,4 @@
+import {forgetAllPins} from './core/workspace.js';
 import {applyTheme, getPrefs, openFileAccess, setPrefs, setSite, watchPrefs} from './shared/prefs.js';
 import {icon, icons} from './shared/icons.js';
 import {formatSize} from './shared/files.js';
@@ -261,6 +262,7 @@ async function init() {
       if (!await confirmChange(...confirmations[source])) return;
       if (source === 'previews') await clearPreviews();
       else await clearSaved(source);
+      if (source === 'pinned') await forgetAllPins();
       await refreshStored(source);
       notify(source === 'pinned' ? 'Pins removed' : source === 'history' ? 'Clipboard history cleared' : 'Previews cleared');
     });

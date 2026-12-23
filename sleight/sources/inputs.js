@@ -116,25 +116,35 @@ function screenshotName(file) {
 }
 
 export function fromFiles(files, source = 'local') {
-  const counts = new Map();
   const items = [];
   for (const file of files) {
     if (source === 'clipboard' && items.length >= CLIPBOARD_LIMIT) break;
     const screenshot = source === 'clipboard' && isScreenshot(file);
     const name = screenshot ? screenshotName(file) : file.name;
     const time = file.lastModified;
-    const type = fileType("", file.type) || fileType(name);
-    const base = [source, encodeURIComponent(name.toWellFormed()), file.size, time].join(':');
-    const ordinal = counts.get(base) || 0;
-    counts.set(base, ordinal + 1);
+    const type = fileType('', file.type) || fileType(name);
     let copy;
     items.push({
-      id: base + ':' + ordinal, source, name, time, type, size: file.size,
-      async load() {
+      // A different file can share a name, byte count and modification time.
+      // Only a verified digest may transfer selection or indexed text across reads.
+      id: source + ':' + crypto.randomUUID(), source, name, time, type, size: file.size,
+      async load({maxBytes, signal} = {}) {
+        signal?.throwIfAborted();
         checkSize(file.size, name);
+        if (maxBytes !== undefined && file.size > maxBytes) throw new Error('Preview is too large.');
         if (type !== fileType(name, type)) throw new Error('This file’s type and extension disagree. Check the original or use Browse PC.');
-        if (source === 'clipboard' && !screenshot) {
-          return copy ??= copyClipboardFile(file, type);
+        // Bounded reads are transient previews, scans or image transforms.
+        // Preserve the browser's file backing until a durable copy is needed.
+        if (source === 'clipboard' && !screenshot && maxBytes === undefined) {
+          copy ??= copyClipboardFile(file, type).catch(error => {
+            copy = undefined;
+            throw error;
+          });
+        }
+        if (copy) {
+          const result = await copy;
+          signal?.throwIfAborted();
+          return result;
         }
         return name === file.name && type === file.type ? file :
           new File([file], name, { type, lastModified: time });
@@ -198,7 +208,6 @@ export async function clipboardItems(files, allowed = () => true) {
   const occurrences = new Map();
   for (const [index, item] of items.entries()) {
     if (!item.type.startsWith('image/')) continue;
-    item.id = 'clipboard:' + crypto.randomUUID();
     if (!allowed(item) || !item.size || item.size > budget || index >= 16) continue;
     budget -= item.size;
     try {
@@ -220,7 +229,16 @@ export async function readClipboard(allowed) {
   const files = probePaste() ?? await readImages().catch(() => {
     throw new Error('Clipboard access unavailable. Press Ctrl+V to paste files.');
   });
-  return clipboardItems(files, allowed);
+  const items = await clipboardItems(files, allowed);
+  // Repeated focus events may present the same unverified image. Its slot
+  // only replaces an old automatic tile, never its selection or search data.
+  for (const [i, item] of items.entries()) {
+    if (!item.clipKey && item.type.startsWith('image/')) {
+      const time = isScreenshot(files[i]) ? 0 : item.time;
+      item.refreshSlot = [item.type, item.size, time, files[i].name].join(':');
+    }
+  }
+  return items;
 }
 
 export async function readCapture() {

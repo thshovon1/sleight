@@ -1,44 +1,40 @@
-# Sleight 2.1.0 · Release review
+# Sleight 3.0.0 release review
 
-Ready for unpacked testing. The build has passed 113 offline checks. Live Chrome and Edge acceptance is still open. No real website uploads were made.
+**Status** — Unpacked test build. The 2.1.0 archives remain available for rollback. No store submission or public deployment was performed.
 
-## 2.1 review
+## Verification
 
-- The chooser retains successive image pastes. Controller tests check that pasting alone sends nothing, selecting across pastes keeps byte order, and a single-file field accepts just one choice.
-- Cross-picker tests cover opt-in, duplicate suppression, repeat paste after selection in History, expiry, clearing, and private windows. Retaining an automatic image never silently enables history for someone who had only opted into saving individual files.
-- Repeated focus events share a timer. Returning to unchanged image contents leaves the existing tiles intact. Thumbnail strips adapt to small widths and use keyboard navigation. Visual layout still needs live review.
-- The capture action moved into the picker menu. Compatible and incompatible fields are tested separately. The new SVG and toolbar assets were checked at all declared pixel sizes. Permissions are unchanged.
+All 188 offline Node tests passed with zero skipped, including the optional canvas tests. Coverage includes the chooser and page bridge with simulated browser APIs, field changes, clipboard identity and expiry, cross-origin confirmation, file type matching, local content search, keyboard navigation, selection order, batch export, storage, drag reordering, thumbnail scheduling, private windows and release structure.
 
-## Independent work and review
+The suite renders synthetic PDF pages with the bundled reader, extracts embedded text and checks encoded image pixels and bytes. Browser-provided image recognition is simulated. Tests exercise consent and the unavailable path. A real recognition engine was not tested.
 
-The implementation was split across more than ten agents. Separate architecture and release reviews evaluated the subsystem handoffs and integration. The table summarizes the final decisions and the corresponding checks.
+The provided Playwright smoke suite could not launch in the build environment. Playwright's Chromium binary was absent and the system chromium launcher pointed to a missing executable. Native file dialogs, layout, browser focus and real website compatibility require live validation.
 
-| Work area | Decision and evidence |
-| --- | --- |
-| Architecture | Keep the private channel and existing permissions. Gate all local reads behind an authorized chooser session. |
-| File matching and search | Test MIME aliases, literal filename restrictions, Unicode, local dates and stable ordering. Use a lazily created matcher in page frames. |
-| Downloads and clipboard | Preserve separate files with coincident names, timestamps and sizes. Reject known changed download sizes and conflicting local file types. |
-| Local storage | Keep pin snapshots separate from opt-in session clips. Generate save time and expiry from one clock. Recheck permissions and stale entries. |
-| Image editing | Check rotation, crop limits, size targeting and opaque redaction before resampling, including pixel output. |
-| Viewer and thumbnails | Exercise an actual PDF render, video cleanup, inactive text, bounded jobs, cancellation and sharing one resize across two views. |
-| Upload bridge | Simulate direct and detached inputs, Shift bypass, cancellation, asset order, stale targets and native selection. |
-| Background and capture | Test one-time tab claims and active-tab checks. Revalidate discarded and replaced captures at read time. |
-| Selection | Keep the tray independent of filtering. Preserve order, block repeated submission and make duplicate handling explicit. |
-| Settings and toolbar | Check startup, per-host toggles, preferences, permission notices and cleanup using isolated API fixtures. |
-| Chooser integration | Simulate the production chooser, its controls and the message channel. Verify failure recovery and the manual-only empty state. |
-| Final independent review | Require a full-origin comparison for embedded fields, including ports. Fix quick-row preview shortcuts, stale capture state and source-error messages. |
-| Packaging | Check file references, permissions, worker paths, icons, duplicate element IDs and packaged source integrity. |
+## Rendering comparison
 
-## What remains to verify
+Run `node tools/benchmark.mjs` on this build and pass an unpacked 2.1.0 directory as a positional argument for the baseline. The script starts with 400 synthetic JPEG entries in a mock DOM. Both versions mount 40 cards in this measurement-free environment. The paste and search runs start independently. Every filename matches all five search edits.
 
-The environment lacked a Chromium executable capable of loading the unpacked extension. The optional browser suite could not launch. Browser API mocks cannot establish native user activation, clipboard support, folder permissions, screen capture fidelity, real-site acceptance, animation smoothness or visual layout. These are live test items.
+| Measurement | 2.1.0 | 3.0.0 |
+| --- | ---: | ---: |
+| Original cards retained after one paste | 0 of 40 | 40 of 40 |
+| Elements created during one paste | 945 | 23 |
+| Elements created typing the five letters of “photo” | 4,600 | 0 |
 
-1. Load the extracted extension in clean Chrome and Edge profiles. Confirm the toolbar and settings open. Try system, light, dark and reduced-motion settings.
-2. Test regular file inputs, labels, dynamically created inputs, a device capture field, a folder field and an embedded form. Confirm cancellation, focus restoration and Shift bypass.
-3. With file URL access off and on, test Browse PC and Add files from PC. A download with a different file size should ask for reselection. Same-length changes cannot be ruled out from size metadata.
-4. Test an Explorer copy, three pasted screenshots, Windows clipboard history and an empty clipboard. Enable Remember images and reopen the picker. Try More → Capture area and cancel a second capture. Confirm the overlay is absent from the saved image. Discard in the toolbar and check a second open chooser.
-5. Try a .jpeg-only field with a transparent PNG. Verify the prepared file's name, measured bytes and white background. Check redacted areas on the exported copy. Compare the original file.
-6. Test multi-select, reordering, duplicate cancellation, keyboard preview and attachment on a disposable form. Verify one input/change pair and the intended order. Some sites may reorder files after receipt.
-7. Check narrow, normal and high-zoom windows. Test disconnected folders, revoked permissions and private-mode isolation. Verify storage and site preferences on upgrade and rollback.
+These are element creation counts. They exclude layout, painting, thumbnail decoding, OS clipboard access and extension startup. They do not establish browser speed, frame rate or memory usage. Separate simulated-geometry tests check row reuse, scroll offsets and keyboard navigation through 400 results.
 
-The editor, previews and thumbnail workers ship locally. The only bundled third-party runtime assets are licensed icon paths and PDF.js. No remote analytics, account service or cloud inference was added.
+## Review decisions
+
+- Background clipboard reads cannot transfer a prior selection or indexed excerpt to an unverified replacement that happens to share metadata. Bounded reads avoid materializing an entire copied disk file.
+- A batch validates its results before modifying the catalog. A single update applies prepared copies in selection order. Unchanged items, original files and capture cleanup tokens are preserved. Colliding converted filenames get numbered suffixes.
+- File-size hints use explicit byte attributes or unambiguous size expressions. An oversized document can be canceled or attached after warning. Smaller copies are offered only for supported images.
+- Text extraction, image recognition, and comparison of file contents each need a user action. Indexed text stays in memory for the current picker. Search filters restrict the accessible source and type. Recognition is opt-in for each scan.
+- Site ranking is off by default. Only a valid attachment handoff from the original bridge can record usage. Counts use opaque download, folder and pin identifiers. The extension requests the same permissions as 2.1.0.
+
+## Browser release checklist
+
+1. Install fresh and update in place on Chrome and Edge. Check Auto, explicit site views, light and dark themes, reduced motion, keyboard access, 125–200% zoom and narrow windows.
+2. Run the included browser smoke suite. Verify native Shift bypass, Browse PC, dynamic input handling, ordered attachment, preview keys, long-list scrolling, repeated paste, preparation, search and workspace persistence.
+3. Exercise file URL access both off and on. Test disconnected folders, revoked permissions, a changed download, a same-size replacement and private-window isolation. A same-length change cannot be detected from size alone.
+4. Paste Explorer files and screenshots. Check remembered images across picks, expiry, clearing history, the unchanged system clipboard and capture cancellation. Check the results before attaching.
+5. Use a harmless multi-file form to confirm exactly one input/change pair, selection order and bytes for originals and copies. Test embedded destinations and a form with a server-enforced limit. Some websites customize their upload controls or reorder received files.
+6. Try a JPEG-only field with a transparent PNG. Verify the output name, byte count, white background and dimensions. Review any redaction in the actual output. Recheck PDF paging, unsupported video codecs and the optional recognition path on your device.

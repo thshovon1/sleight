@@ -14,7 +14,7 @@ const manifest = JSON.parse(await readFile(join(extension, 'manifest.json'), 'ut
 assert.equal(manifest.name, 'Sleight');
 assert.equal(manifest.manifest_version, 3);
 const fixture = await readFile(new URL('fixture.html', import.meta.url));
-const fixtureURL = 'http://sleight.test/fixture.html';
+const fixtureURL = 'https://sleight.test/fixture.html';
 const timeout = 10000;
 const file = (name, text) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(text) });
 const samples = [file('one.txt', 'alpha'), file('two.txt', 'beta')];
@@ -27,6 +27,8 @@ async function openPicker(page, trigger) {
     page.locator(trigger).click(),
   ]);
   await frame.locator('#browse').waitFor({ state: 'visible' });
+  // The controls mount before the parent has acknowledged the handshake.
+  await frame.locator('#files > *').first().waitFor({ state: 'attached' });
   return frame;
 }
 
@@ -46,36 +48,140 @@ async function checkNative(page, trigger, name) {
   assert.equal(page.frames().some(isChooser), false);
 }
 
+async function importSamples(frame) {
+  await frame.locator('#import-files').setInputFiles(samples);
+  await frame.locator('#files .pick').nth(1).waitFor();
+}
+
+const option = (frame, name) => frame.getByRole('button', {name, exact:true});
+const tile = (frame, name) => frame.locator('#files .pick').filter({hasText:name});
+
+async function checkQuickLook(frame) {
+  const names = await frame.locator('#files .filename').allTextContents();
+  const text = new Map(samples.map(sample => [sample.name, sample.buffer.toString()]));
+  await frame.locator('#files .pick').first().press('Space');
+  const dialog = frame.locator('dialog.preview-dialog');
+  for (const [index, key] of [[0, null], [1, 'ArrowRight'], [0, 'ArrowLeft']]) {
+    if (key) await dialog.locator('.preview-stage').press(key);
+    await dialog.locator('pre').filter({hasText:text.get(names[index])}).waitFor();
+    assert.equal(await dialog.locator('.preview-caption bdi').textContent(), names[index]);
+    assert.equal(await dialog.locator('.preview-files output').textContent(), (index + 1) + ' / 2');
+  }
+  await dialog.locator('.preview-stage').press('Escape');
+  await dialog.waitFor({state:'detached'});
+  assert.equal(await frame.locator('#tray').isVisible(), false, 'preview selected a file');
+}
+
+async function checkSearch(frame) {
+  const search = frame.locator('#query');
+  await search.fill('alpha under 1 KB');
+  await frame.locator('#files .empty').waitFor();
+  await frame.locator('#more').click();
+  await option(frame, 'Search inside files').click();
+  await option(frame, 'Read files locally').click();
+  await tile(frame, 'one.txt').waitFor();
+  assert.equal(await frame.locator('#files .pick').count(), 1);
+  await frame.locator('#index-state').click();
+  await frame.locator('#files .empty').waitFor();
+  await search.press('Escape');
+  await frame.locator('#files .pick').nth(1).waitFor();
+}
+
 async function checkMultiple(page) {
   const frame = await openPicker(page, '#multi');
-  await frame.locator('#import-files').setInputFiles(samples);
-  const tiles = frame.locator('.pick');
-  await tiles.nth(1).waitFor({ state: 'visible' });
-  // Imports may already be selected. Click a tile off and back on to check both states.
-  const first = tiles.first();
-  const selected = () => first.evaluate(tile =>
-    tile.matches('[aria-pressed="true"],[aria-checked="true"]') || !!tile.closest('.selected'));
-  if (await selected()) await first.click();
-  for (let i = 0; i < 2; i++) {
-    const tile = tiles.nth(i);
-    const active = await tile.evaluate(el =>
-      el.matches('[aria-pressed="true"],[aria-checked="true"]') || !!el.closest('.selected'));
-    if (!active) await tile.click();
-  }
+  await importSamples(frame);
+  await frame.locator('#files.rows .pick').first().waitFor();
+  await checkQuickLook(frame);
+  await checkSearch(frame);
+  await tile(frame, 'two.txt').click();
+  await frame.locator('#grid').click();
+  await frame.locator('#files:not(.rows) .pick[aria-pressed=true]').waitFor();
+  await tile(frame, 'one.txt').click();
+  assert.equal(await tile(frame, 'two.txt').locator('.check').textContent(), '1');
+  assert.equal(await tile(frame, 'one.txt').locator('.check').textContent(), '2');
+  await frame.locator('#list').click();
+  await frame.locator('#files.rows .pick[aria-pressed=true]').nth(1).waitFor();
   const field = page.locator('#multi');
   assert.equal(await field.evaluate(input => input.files.length), 0, 'selection attached prematurely');
   await frame.locator('#attach').click();
   await page.waitForFunction(() => document.getElementById('multi').files.length === 2);
   const attached = await field.evaluate(input =>
     Promise.all([...input.files].map(async f => [f.name, await f.text()])));
-  assert.deepEqual(attached.sort(), [['one.txt', 'alpha'], ['two.txt', 'beta']]);
+  assert.deepEqual(attached, [['two.txt', 'beta'], ['one.txt', 'alpha']]);
   assert.equal(await page.locator('#events').textContent(), 'multi input\nmulti change\n');
+}
+
+async function checkPreparedCopies(page) {
+  const frame = await openPicker(page, '#batch');
+  await importSamples(frame);
+  await tile(frame, 'one.txt').click();
+  await tile(frame, 'two.txt').click();
+  await frame.locator('#review').click();
+  await option(frame, 'Move later').first().click();
+  await option(frame, 'Done').click();
+  await frame.locator('#prepare').click();
+  const dialog = frame.locator('dialog.prepare');
+  await dialog.getByLabel('New name').fill('Trip');
+  await option(frame, 'Preview changes').click();
+  const filenames = dialog.locator('.prep-pair bdi');
+  await filenames.first().waitFor();
+  assert.deepEqual(await filenames.allTextContents(), ['two.txt', 'Trip-01.txt']);
+  await option(frame, 'Next copy').click();
+  assert.deepEqual(await filenames.allTextContents(), ['one.txt', 'Trip-02.txt']);
+  await option(frame, 'Use copies').click();
+  await tile(frame, 'Trip-02.txt').waitFor();
+  assert.equal(await frame.locator('#files .pick').count(), 4, 'originals must remain available');
+  assert.equal(await tile(frame, 'one.txt').getAttribute('aria-pressed'), 'false');
+  const field = page.locator('#batch');
+  assert.equal(await field.evaluate(input => input.files.length), 0, 'preview attached prematurely');
+  await frame.locator('#attach').click();
+  await page.waitForFunction(() => document.getElementById('batch').files.length === 2);
+  assert.deepEqual(await field.evaluate(input =>
+    Promise.all([...input.files].map(async f => [f.name, await f.text()]))),
+    [['Trip-01.txt', 'beta'], ['Trip-02.txt', 'alpha']]);
+}
+
+async function checkLongList(page) {
+  const frame = await openPicker(page, '#multi');
+  // Pin modification times so keyboard end points are deterministic.
+  await frame.evaluate(() => {
+    const data = new DataTransfer();
+    for (let i = 0; i < 120; i++) {
+      data.items.add(new File(['item ' + i], 'sample-' + i + '.txt',
+        {type:'text/plain', lastModified:1700000000000 - i}));
+    }
+    document.dispatchEvent(new DragEvent('drop', {dataTransfer:data, cancelable:true}));
+  });
+  const first = tile(frame, 'sample-0.txt');
+  await first.waitFor();
+  assert.ok(await frame.locator('#files .pick').count() < 40, 'offscreen results stayed mounted');
+  await first.press('End');
+  await frame.locator('.pick:focus').filter({hasText:'sample-119.txt'}).waitFor();
+  await frame.locator('.pick:focus').press('Home');
+  await frame.locator('.pick:focus').filter({hasText:'sample-0.txt'}).waitFor();
+  await closePicker(page, frame);
+}
+
+async function checkWorkspace(page) {
+  const frame = await openPicker(page, '#multi');
+  await frame.locator('#list[aria-pressed=true]').waitFor();
+  await frame.locator('#more').click();
+  await option(frame, 'Workspace & collections').click();
+  assert.equal(await frame.getByRole('switch', {name:'Frequently used files first'}).isChecked(), false);
+  await frame.getByLabel('File layout for this site').selectOption('grid');
+  await frame.locator('#grid[aria-pressed=true]').waitFor();
+  await option(frame, 'Close workspace').click();
+  await closePicker(page, frame);
+  const next = await openPicker(page, '#multi');
+  await next.locator('#grid[aria-pressed=true]').waitFor();
+  await closePicker(page, next);
 }
 
 // A synthetic paste exercises Chromium's real iframe, grid and FileList while
 // leaving the user's system clipboard completely untouched.
 async function checkPastes(page) {
   const frame = await openPicker(page, '#pictures');
+  await frame.locator('#grid[aria-pressed=true]').waitFor();
   const strip = frame.locator('#quick .quick-choose');
   for (const color of ['red', 'blue', 'green']) {
     await frame.evaluate(async color => {
@@ -95,6 +201,7 @@ async function checkPastes(page) {
   assert.equal(await strip.count(), 3);
   assert.equal(await strip.last().getAttribute('aria-pressed'), 'true');
   await strip.first().click();
+  assert.equal(await frame.locator('#attach span').textContent(), 'Attach 2 photos');
   assert.equal(await page.locator('#pictures').evaluate(input => input.files.length), 0);
   assert.equal(await frame.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await frame.locator('#attach').click();
@@ -132,7 +239,11 @@ async function run(context) {
   console.log('PASS showPicker and Browse PC');
   await events.evaluate(el => { el.textContent = ''; });
   await checkMultiple(page);
-  console.log('PASS selection, file bytes, explicit attachment and input/change sequence');
+  console.log('PASS Quick Look, content search, layouts, ordered selection and input/change sequence');
+  await checkPreparedCopies(page);
+  console.log('PASS review order, batch rename, original preservation and copy bytes');
+  await checkLongList(page);
+  console.log('PASS virtual scrolling and keyboard navigation over 120 files');
   await page.setViewportSize({width: 360, height: 520});
   const narrow = await openPicker(page, '#multi');
   assert.equal(await narrow.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
@@ -140,6 +251,9 @@ async function run(context) {
   console.log('PASS narrow viewport');
   await checkPastes(page);
   console.log('PASS repeated pastes and retained image selection in a narrow viewport');
+  await page.setViewportSize({width: 1280, height: 720});
+  await checkWorkspace(page);
+  console.log('PASS site layout persistence and opt-in ranking default');
 }
 
 const profile = await mkdtemp(join(tmpdir(), 'sleight-smoke-'));
@@ -147,6 +261,7 @@ try {
   const context = await chromium.launchPersistentContext(profile, {
     ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chromium' }),
     headless: process.env.HEADED !== '1',
+    ignoreDefaultArgs: ['--disable-extensions'],
     args: ['--disable-extensions-except=' + extension, '--load-extension=' + extension],
   });
   try {

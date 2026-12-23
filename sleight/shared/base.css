@@ -1,18 +1,18 @@
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#fff,#1b1c21);
-  --surface: light-dark(#f4f6fa,#25262e);
-  --raised: light-dark(#fff,#2c2e38);
-  --hover: light-dark(#e9edf4,#353741);
+  --bg: light-dark(#fff,#191a1e);
+  --surface: light-dark(#f4f5f8,#25262b);
+  --raised: light-dark(#fff,#2d2f35);
+  --hover: light-dark(#e9edf4,#34363c);
   --text: light-dark(#191c28,#f5f6fa);
   --muted: light-dark(#515969,#c0c4d1);
   --subtle: light-dark(#626b7e,#a7acbd);
-  --line: light-dark(#e2e5ed,#363842);
-  --border: light-dark(#cbd1df,#505360);
-  --accent: light-dark(#3659de,#7996ff);
+  --line: light-dark(#e2e5ed,#37393f);
+  --border: light-dark(#cbd1df,#51545d);
+  --accent: light-dark(#3659de,#6387ff);
   --ink: light-dark(#2a4dcc,#a1b5ff);
-  --soft: light-dark(#e8eeff,#303951);
-  --primary: light-dark(#3155de,#3e60e6);
+  --soft: light-dark(#e8eeff,#222f4a);
+  --primary: light-dark(#3155de,#315bea);
   --on-primary: #fff;
   --danger: light-dark(#b52a35,#ff9f9c);
   --success: light-dark(#08704f,#7ae0bd);

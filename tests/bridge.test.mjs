@@ -12,7 +12,7 @@ async function setup({ disabled = false, multiple = false } = {}) {
   const log = [];
   const window = new EventTarget();
   const document = { querySelectorAll: () => [] };
-  let frame, reply;
+  let frame, reply, field, ended;
   class Element extends EventTarget {
     constructor(localName) {
       super();
@@ -60,7 +60,11 @@ async function setup({ disabled = false, multiple = false } = {}) {
       getURL: path => 'chrome-extension://sleight/' + path,
       async sendMessage(data) {
         log.push(data.type);
-        if (data.type === 'fp:open-session') assert.match(data.sessionId, /^[a-f0-9]{32}$/);
+        if (data.type === 'fp:end-session') ended = data;
+        if (data.type === 'fp:open-session') {
+          assert.match(data.sessionId, /^[a-f0-9]{32}$/);
+          field = data.field;
+        }
         return { ok: true };
       },
     },
@@ -99,8 +103,38 @@ async function setup({ disabled = false, multiple = false } = {}) {
     }
     return click.defaultPrevented;
   }
-  return { ctx, input, log, start, reply: data => reply(data) };
+  return { ctx, input, log, start, get field() { return field; }, get ended() { return ended; }, reply: data => reply(data) };
 }
+
+test('passes only explicit per-file byte or unit hints to the chooser session', async () => {
+  const page = await setup({multiple: true});
+  for (const [attrs, label, expected] of [
+    [{'data-max-file-size-bytes': '1048576'}, 'Max 2 MB', 1048576],
+    [{'data-max-bytes': ' 5000 '}, '', 5000],
+    [{'data-max-file-size': '2.5 mb'}, '', 2_500_000],
+    [{'data-max-file-size': '128KiB'}, '', 131072],
+    [{}, 'Avatar (max. 750 KB)', 750000],
+    [{}, 'Maximum file size is 1.5 MiB each', 1572864],
+    [{}, 'Maximum size: 3 MB', 3_000_000],
+    [{}, 'Example image (5 MB)', undefined],
+    [{}, 'Max 10 MB total', undefined],
+    [{}, 'Total max file size 1 MB', undefined],
+    [{}, 'Documents max 3 MB, photos max 1 MB', undefined],
+    [{}, 'Maximum file size 2 MB or 10 MB for premium', undefined],
+    [{}, 'Max 20 MBps', undefined],
+    [{'data-max-file-size': '200'}, '', undefined],
+    [{'data-max-bytes': '3.5'}, '', undefined],
+    [{'data-max-bytes': '0'}, '', undefined],
+    [{'data-max-file-size': '1025 MiB'}, '', undefined],
+  ]) {
+    page.input.getAttribute = key => attrs[key] ?? null;
+    page.input.labels = [{ textContent: label }];
+    assert.ok(await page.start());
+    assert.equal(page.field.maxBytes, expected, label || JSON.stringify(attrs));
+    assert.equal('maxBytes' in page.field, expected !== undefined);
+    page.reply({type: 'close'});
+  }
+});
 
 test('Shift, opt-out, directory, disabled and inactive fields use native flow', async () => {
   assert.equal(await (await setup({disabled:true})).start(), false);
@@ -176,4 +210,18 @@ test('changing an open field invalidates the session and prevents file assignmen
   reply({ type: 'attach', files: [new File([], 'wrong.png')] });
   assert.equal(input.files, undefined);
   assert.deepEqual(log.slice(-2), ['attach-resulttarget-lost', 'fp:end-session']);
+});
+
+test('the bridge reports usage IDs only after assigning accepted files to the target input', async () => {
+  const page = await setup();
+  await page.start();
+  const ids = ['download:12'];
+  page.reply({type:'attach', files:[new File(['a'],'note.txt')], usage:ids});
+  assert.equal(page.ended,undefined);
+  page.reply({type:'close'});
+  assert.equal(page.ended.usage,undefined);
+  const active = await setup();
+  await active.start();
+  active.reply({type:'attach', files:[new File(['a'],'photo.png')], usage:ids});
+  assert.deepEqual([...active.ended.usage],ids);
 });

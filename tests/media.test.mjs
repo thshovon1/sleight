@@ -52,6 +52,8 @@ function thumbHarness(t, dimensions = [1200, 300]) {
   let intersect;
   let stops = 0;
   globals(t, {
+    // Fixed, so machines with one or two cores don't get the low-memory limits.
+    navigator: { hardwareConcurrency: 8, deviceMemory: 8 },
     IntersectionObserver: class {
       constructor(fn) { intersect = fn; }
       observe(node) { observed.add(node); }

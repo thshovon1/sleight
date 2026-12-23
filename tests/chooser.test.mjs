@@ -55,7 +55,13 @@ class Element extends EventTarget {
     this.returnValue = value;
     this.dispatchEvent(new Event('close'));
   }
-  remove() { this.parentElement.children = this.parentElement.children.filter(node => node !== this); }
+  remove() {
+    if (this.parentElement) this.parentElement.children = this.parentElement.children.filter(node => node !== this);
+    this.parentElement = null;
+  }
+  reportValidity() { return true; }
+  get firstChild() { return this.children[0]; }
+  add(option) { this.append(option); }
 }
 
 async function fixture(t, {prefs = {}, field = {}, authorized = true} = {}) {
@@ -97,7 +103,7 @@ async function fixture(t, {prefs = {}, field = {}, authorized = true} = {}) {
     }},
     extension: {inIncognitoContext:false, isAllowedFileSchemeAccess:async () => true},
     storage: {
-      local: {get:async () => {reads.push('prefs'); return options;}, onChanged:events},
+      local: {get:async key => {reads.push(Array.isArray(key) ? 'prefs' : key); return options;}, onChanged:events},
       session: {get:async () => {reads.push('capture'); return {};}},
     },
     downloads: {
@@ -163,9 +169,9 @@ test('revealing a valid chooser enables sources once, teardown removes listeners
   await f.open();
   f.port.receive('revealed');
   await f.hello();
-  assert.deepEqual(f.reads.sort(),['capture','clipboard','downloads','prefs']);
+  assert.deepEqual(f.reads.sort(),['capture','clipboard','downloads','prefs','sleightWorkspaceV1']);
   assert.equal(f.claims.length,1);
-  assert.equal(f.listeners.size,3);
+  assert.equal(f.listeners.size,4);
   window.dispatchEvent(new Event('pagehide'));
   assert.equal(f.listeners.size,0);
 });
@@ -381,5 +387,97 @@ test('same host on a different port does not inherit one-click attachment', asyn
   assert.ok(dialog.querySelector('p').children.join('').includes(':8443'));
   dialog.querySelector('.cancel').click();
   await settle();
+  assert.equal(f.attachments().length,0);
+});
+
+const openDialog = () => document.querySelector('dialog[open]');
+const action = name => openDialog().querySelectorAll('button').find(b => b.title === name);
+test('a document size hint leaves an explicit cancel and attach-anyway path', async t => {
+  const f = await fixture(t, {field:{maxBytes:2}});
+  await f.open();
+  const [pick] = await f.add(file('oversize.txt','large'));
+  pick.click();
+  await settle();
+  f.nodes.attach.click();
+  await settle();
+  assert.equal(f.attachments().length,0);
+  assert.equal(action('Prepare smaller images'),undefined);
+  action('Cancel').click();
+  await settle();
+  assert.equal(f.nodes.stack.inert,false);
+  assert.equal(f.nodes.count.textContent,'1 selected');
+  f.nodes.attach.click();
+  await settle();
+  assert.ok(f.nodes.stack.inert);
+  action('Attach anyway').click();
+  const payload = await f.attachment;
+  assert.equal(await payload.files[0].text(),'large');
+  f.port.receive('attach-result',{ok:true});
+});
+
+test('reviewing a numbered version never triggers one-click attachment', async t => {
+  const f = await fixture(t,{field:{multiple:false},prefs:{quickAttach:true}});
+  await f.open();
+  await f.add(file('Draft.txt','text'),file('Draft (1).txt','revision'));
+  f.nodes.more.click();
+  action('Review similar files').click();
+  await t.waitFor(()=>assert.ok(openDialog()?.querySelector('.similar-file')));
+  openDialog().querySelector('.similar-file').click();
+  await settle();
+  assert.equal(f.attachments().length,0);
+  assert.equal(f.nodes.count.textContent,'1 selected');
+  f.nodes.attach.click();
+  const {files} = await f.attachment;
+  assert.equal(files[0].name,'Draft.txt');
+  f.port.receive('attach-result',{ok:true});
+});
+
+test('the actual chooser replaces reordered documents only after a batch preview is confirmed', async t => {
+  const f = await fixture(t);
+  globalThis.Option = class extends Element { constructor(_,value) { super('option'); this.value = value; } };
+  t.after(()=>delete globalThis.Option);
+  await f.open();
+  const [a,b] = await f.add(file('Alpha.txt','first'),file('Beta.txt','second'));
+  b.click();
+  await settle();
+  a.click();
+  await settle();
+  f.nodes.prepare.click();
+  await t.waitFor(()=>assert.equal(openDialog()?.getAttribute('aria-label'),'Prepare files'));
+  openDialog().querySelector('input').value = 'Project';
+  action('Preview changes').click();
+  await settle();
+  assert.equal(f.attachments().length,0);
+  assert.equal(f.nodes.files.querySelectorAll('.pick').length,2);
+  action('Use copies').click();
+  await settle();
+  await settle();
+  assert.equal(f.nodes.files.querySelectorAll('.pick').length,4);
+  assert.equal(f.nodes.count.textContent,'2 selected');
+  f.nodes.attach.click();
+  const {files} = await f.attachment;
+  assert.deepEqual(files.map(x=>x.name),['Project-01.txt','Project-02.txt']);
+  assert.deepEqual(await Promise.all(files.map(x=>x.text())),['second','first']);
+  f.port.receive('attach-result',{ok:true});
+});
+
+test('explicit search can read an excerpt, clear it, and leave the original attachments alone', async t => {
+  const f = await fixture(t);
+  await f.open();
+  await f.add(file('One.txt','quasar'),file('Two.txt','nebula'));
+  f.nodes.query.value = 'quasar';
+  f.nodes.query.oninput();
+  await settle();
+  assert.equal(f.nodes.files.querySelectorAll('.pick').length,0);
+  f.nodes.more.click();
+  action('Search inside files').click();
+  await t.waitFor(()=>assert.ok(openDialog() && action('Read files locally')));
+  action('Read files locally').click();
+  await t.waitFor(()=>assert.equal(f.nodes['index-state'].hidden,false));
+  assert.equal(f.nodes.files.querySelectorAll('.pick').length,1);
+  f.nodes['index-state'].click();
+  await settle();
+  assert.equal(f.nodes.files.querySelectorAll('.pick').length,0);
+  assert.equal(f.nodes.context.hidden,true);
   assert.equal(f.attachments().length,0);
 });

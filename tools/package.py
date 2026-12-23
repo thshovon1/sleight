@@ -17,7 +17,7 @@ def archive(target, files, base):
             relative = path.relative_to(base)
             if any(part.startswith(".") or part in {"node_modules", "__pycache__"} for part in relative.parts):
                 continue
-            info = zipfile.ZipInfo(relative.as_posix(), (2026, 12, 14, 0, 0, 0))
+            info = zipfile.ZipInfo(relative.as_posix(), (2026, 12, 17, 0, 0, 0))
             info.create_system = 3
             info.external_attr = 0o100644 << 16
             out.writestr(info, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)

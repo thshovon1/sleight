@@ -8,20 +8,23 @@
   <link rel="stylesheet" href="ui/chooser.css">
   <link rel="stylesheet" href="media/preview.css">
   <link rel="stylesheet" href="media/studio.css">
+  <link rel="stylesheet" href="ui/prepare.css">
+  <link rel="stylesheet" href="ui/workspace.css">
+  <link rel="stylesheet" href="ui/similar.css">
 </head>
 <body>
   <main id="panel" role="dialog" aria-modal="true" aria-label="Choose files" aria-describedby="destination" hidden>
     <header class="header">
-      <img src="icons/glyph.svg" width="30" height="30" alt="">
+      <img src="icons/glyph.svg" width="26" height="26" alt="">
       <strong>Sleight</strong>
       <span id="destination"></span>
-      <button id="browse" class="btn" data-icon="folder" title="Open the system file picker">Browse PC</button>
+      <button id="browse" class="btn ghost" data-icon="folder" title="Open the system file picker">Browse PC</button>
       <button id="more" class="icon-btn" data-icon="more" aria-label="More options" title="More options"></button>
       <button id="close" class="icon-btn" data-icon="x" aria-label="Close" title="Close (Esc)"></button>
     </header>
     <div class="search-bar">
       <label class="search" data-icon="search">
-        <input type="search" id="query" placeholder="Search files" aria-label="Search files by name, type or date" autocomplete="off" spellcheck="false" maxlength="100">
+        <input type="search" id="query" placeholder="Search files" aria-label="Search by name, type, size or date" title="Try images under 2 MB or PDF from yesterday" autocomplete="off" spellcheck="false" maxlength="100">
         <kbd>/</kbd>
       </label>
     </div>
@@ -30,7 +33,7 @@
       <nav id="tabs" aria-label="File sources">
         <button data-source="recent" aria-pressed="true">Recent</button>
         <button data-source="pinned" aria-pressed="false">Pinned</button>
-        <button data-source="folder" aria-pressed="false" data-icon="folder" title="Connected folders" aria-label="Connected folders"></button>
+        <button data-source="folder" aria-pressed="false" title="Connected folders" aria-label="Connected folders">Folders</button>
         <button data-source="history" aria-pressed="false" data-icon="history" title="Saved clipboard files" aria-label="Saved clipboard files" hidden></button>
       </nav>
       <div class="filter" data-icon="filter">
@@ -47,6 +50,10 @@
         <button id="list" class="icon-btn" data-icon="list" aria-label="List view" title="List view"></button>
       </span>
     </div>
+    <div id="context" hidden>
+      <button id="collection-filter" title="Show all pinned files" hidden><span id="collection-name"></span><i data-icon="x" data-size="14"></i></button>
+      <button id="index-state" title="Clear the temporary search index" hidden><span id="index-label"></span><i data-icon="x" data-size="14"></i></button>
+    </div>
     <div id="scroll">
       <div id="notice" hidden></div>
       <section id="files" aria-label="Files"></section>
@@ -58,7 +65,8 @@
         <span><b id="count"></b><small id="total"></small></span>
         <span data-icon="down" data-size="15"></span>
       </button>
-      <button class="btn ghost" id="clear">Clear</button>
+      <button class="btn ghost" id="clear" title="Clear selection" aria-label="Clear selection" data-icon="x" data-size="15"><span>Clear</span></button>
+      <button class="btn" id="prepare" title="Rename, resize, convert or compress copies" aria-label="Prepare selected files" data-icon="convert" data-size="16"><span>Prepare</span></button>
       <button class="btn primary" id="attach" title="Attach selected files (Ctrl+Enter)"><span></span><i data-icon="enter" data-size="16"></i></button>
     </footer>
     <div role="status" aria-live="polite" id="status"></div>

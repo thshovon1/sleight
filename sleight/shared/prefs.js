@@ -1,5 +1,5 @@
 export const defaults = Object.freeze({
-  theme: 'system', view: 'grid', quickAttach: true, rememberClips: false, autoClips: false, cachePreviews: true,
+  theme: 'system', view: 'auto', quickAttach: true, rememberClips: false, autoClips: false, cachePreviews: true,
   reduceMotion: false, showClipboard: true, showDownloads: true, offSites: Object.freeze([]),
 });
 
@@ -9,7 +9,7 @@ function normalized(values) {
     if (typeof values[key] === 'boolean' && typeof prefs[key] === 'boolean') prefs[key] = values[key];
   }
   if (['light', 'dark', 'system'].includes(values.theme)) prefs.theme = values.theme;
-  if (['grid', 'list'].includes(values.view)) prefs.view = values.view;
+  if (['auto', 'grid', 'list'].includes(values.view)) prefs.view = values.view;
   if (Array.isArray(values.offSites)) {
     const sites = values.offSites.filter(host => typeof host === 'string' && /^([\w.-]+|\[[\da-f:]+\])$/i.test(host));
     prefs.offSites = [...new Set(sites.map(host => host.toLowerCase()))].sort();

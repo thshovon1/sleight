@@ -168,3 +168,44 @@ test('discarding or replacing a capture revokes an open unedited selection', asy
   delete st.capture;
   await assert.rejects(item.load(),/discarded/);
 });
+
+test('transient clipboard previews check bounds and cancellation without materializing files', async t => {
+  for (const type of ['video/mp4', '']) {
+    const original = new File(['sample'], 'clip.mp4', {type, lastModified: 200});
+    const stream = t.mock.method(original, 'stream');
+    const [item] = fromFiles([original], 'clipboard');
+    await assert.rejects(item.load({signal: AbortSignal.abort(), maxBytes: 1}), {name: 'AbortError'});
+    await assert.rejects(item.load({maxBytes: 1}), /too large/);
+    const preview = await item.load({maxBytes: original.size});
+    if (type) assert.equal(preview, original);
+    assert.equal(preview.type, 'video/mp4');
+    assert.equal(preview.lastModified, original.lastModified);
+    assert.equal(await preview.text(), 'sample');
+    assert.equal(stream.mock.callCount(), 0);
+    const copy = await item.load();
+    assert.notEqual(copy, original);
+    assert.equal(await copy.text(), 'sample');
+    assert.equal(await item.load({maxBytes: original.size}), copy);
+    await assert.rejects(item.load({signal: AbortSignal.abort()}), {name: 'AbortError'});
+    await assert.rejects(item.load({maxBytes: 0}), /too large/);
+    assert.equal(stream.mock.callCount(), 1);
+  }
+});
+
+test('local imports also honor preview byte limits and cancellation', async () => {
+  const [item] = fromFiles([new File(['sample'], 'clip.txt')]);
+  await assert.rejects(item.load({signal: AbortSignal.abort()}), {name: 'AbortError'});
+  await assert.rejects(item.load({maxBytes: 2}), /too large/);
+  assert.equal(await (await item.load()).text(), 'sample');
+});
+
+test('failed materialization can be retried and does not poison previews', async t => {
+  const original = new File(['sample'], 'clip.txt', {type:'text/plain'});
+  const stream = t.mock.method(original, 'stream');
+  stream.mock.mockImplementationOnce(() => {throw new Error('Busy');});
+  const [item] = fromFiles([original], 'clipboard');
+  await assert.rejects(item.load(), /Copy the file again/);
+  assert.equal(await item.load({maxBytes: original.size}), original);
+  assert.equal(await (await item.load()).text(), 'sample');
+  assert.equal(stream.mock.callCount(), 2);
+});

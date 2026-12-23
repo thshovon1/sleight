@@ -234,3 +234,68 @@ test('a field that rejects images does not read their bytes for recognition or s
   assert.deepEqual(picker.strip(), []);
   assert.deepEqual(data, {});
 });
+
+function automaticCopy(files) {
+  document.execCommand = () => {
+    const event = new Event('paste', {cancelable: true});
+    event.clipboardData = {files};
+    window.dispatchEvent(event);
+    return true;
+  };
+}
+
+test('a changed clipboard file with identical metadata inherits neither selection nor indexed text', async t => {
+  const {open} = browser(t, {showClipboard:true, autoClips:false});
+  const {catalog, selection, clips} = open();
+  catalog.field.accept = '.txt';
+  catalog.output = null;
+  const note = text => new File([text], 'same.txt', {type:'text/plain', lastModified: 700});
+  automaticCopy([note('old')]);
+  await clips.read();
+  const [first] = catalog.get('clipboard');
+  selection.toggle(first);
+  assert.equal((await catalog.indexContents('recent')).indexed, 1);
+  assert.equal(catalog.view('recent', 'old').items[0], first);
+  automaticCopy([note('new')]);
+  await clips.read();
+  await clips.read();
+  const [current] = catalog.get('clipboard');
+  assert.equal(catalog.get('clipboard').length, 1);
+  assert.notEqual(current.id, first.id);
+  assert.equal(selection.has(current.id), false);
+  assert.equal(await (await selection.items[0].load()).text(), 'old');
+  assert.equal(catalog.view('recent', 'old').items.length, 0);
+  assert.equal((await catalog.indexContents('recent')).indexed, 1);
+  assert.equal(catalog.view('recent', 'new').items[0], current);
+});
+
+test('unverified automatic images replace their old tiles on refocus without sharing identity', async t => {
+  const {open} = browser(t, {showClipboard:true, autoClips:false});
+  const {catalog, selection, clips} = open();
+  const picture = png('file');
+  const stream = t.mock.method(picture, 'stream', () => {throw new Error('Unavailable');});
+  automaticCopy([picture, picture]);
+  await clips.read();
+  const [first] = catalog.get('clipboard');
+  selection.toggle(first);
+  assert.equal(first.clipKey, undefined);
+  await clips.read();
+  const rows = catalog.get('clipboard');
+  assert.equal(rows.length, 2);
+  assert.notEqual(rows[0].id, rows[1].id);
+  assert.ok(rows.every(item => !selection.has(item.id)));
+  assert.equal(stream.mock.callCount(), 4);
+});
+
+test('oversized automatic images do not trigger identity reads or duplicate tiles', async t => {
+  const {open} = browser(t, {showClipboard:true, autoClips:false});
+  const {catalog, clips} = open();
+  const picture = png('big');
+  Object.defineProperty(picture, 'size', {value: 33 * 1024 ** 2});
+  const stream = t.mock.method(picture, 'stream');
+  automaticCopy([picture]);
+  await clips.read();
+  await clips.read();
+  assert.equal(catalog.get('clipboard').length, 1);
+  assert.equal(stream.mock.callCount(), 0);
+});

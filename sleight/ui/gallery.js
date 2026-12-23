@@ -2,8 +2,9 @@ import { accepts, category, canEdit, formatSize } from '../shared/files.js';
 import { icon } from '../shared/icons.js';
 import { createThumbnails } from '../media/thumbs.js';
 import { byId, element, button, tool } from './elements.js';
+import { ResultWindow } from './window.js';
+import { Tiles, allowReorder } from './window-tiles.js';
 
-const pageSize = 40;
 const pasteKey = /Mac/.test(navigator.platform) ? '⌘V' : 'Ctrl+V';
 const pasteHint = /^Win/.test(navigator.platform) ? 'Win+V for history' : pasteKey + ' to add more';
 const dates = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
@@ -14,12 +15,14 @@ const emptyLabels = {
   folder: ['No files available', 'Connect or reauthorize a folder in Settings.'],
 };
 
-function art(item, thumbs, size = 32) {
+function art(tile, thumbs, size) {
+  const { item } = tile;
   const kind = category(item);
   const symbol = icon(item.locked ? 'lock' : kind, size);
   symbol.classList.add(kind);
-  const visual = element('span', 'visual', symbol);
-  if (kind === 'image') thumbs.observe(visual, item);
+  const visual = element('span', 'visual kind-' + kind, symbol);
+  tile.visual = visual;
+  if (['image', 'video', 'pdf'].includes(kind)) thumbs.observe(visual, item);
   if (kind !== 'image' && size > 24 && !item.locked) {
     const suffix = item.name.match(/\.([a-z0-9]{1,6})$/i)?.[1];
     if (suffix) visual.append(element('span', 'ext', suffix.toUpperCase()));
@@ -37,27 +40,56 @@ function metadata(item, field, hint, rows) {
   return detail;
 }
 
+function attachmentLabel(items) {
+  const kind = items.length && category(items[0]);
+  const nouns = { image: ['photo','photos'], video: ['video','videos'], pdf: ['PDF','PDFs'] };
+  const [one, many] = (nouns[kind] && items.every(item => category(item) === kind) && nouns[kind]) ||
+    ['file', 'files'];
+  return items.length === 1 ? 'Attach ' + one : 'Attach ' + items.length + ' ' + many;
+}
+
 export class Gallery {
-  #buttons = new Map();
   #thumbs;
-  #limit = pageSize;
+  #window;
+  #cards;
+  #quick;
+  #stack;
+  #view;
+  #strip;
+  #noticeKey;
+  #order = new Map();
 
   constructor(catalog, selection, actions, prefs) {
     this.catalog = catalog;
     this.selection = selection;
     this.actions = actions;
     this.#thumbs = createThumbnails({cache: prefs.cachePreviews});
-    byId('load-more').onclick = () => {
-      const start = this.#limit;
-      this.#limit += pageSize;
-      this.render();
-      byId('files').querySelectorAll('.pick')[start]?.focus();
-    };
+    const release = tile => this.#thumbs.unobserve?.(tile.visual);
+    this.#cards = new Tiles(tile => this.#card(tile), release);
+    this.#quick = new Tiles(tile => tile.mode === 'strip' ? this.#thumbnail(tile) : this.#single(tile), release);
+    this.#stack = new Tiles(tile => {
+      const visual = art(tile, this.#thumbs, 16);
+      visual.dataset.item = tile.item.id;
+      return visual;
+    }, release);
+    this.#window = new ResultWindow(byId('scroll'), byId('files'), byId('load-more'),
+      (start, end) => this.#paint(start, end));
+    allowReorder(byId('stack'), selection, () => this.updateTray());
     this.configure(prefs);
+  }
+
+  get resultCount() { return this.#view?.items.length ?? 0; }
+  get clipCount() { return this.#view?.quick.length ?? 0; }
+
+  get visibleItems() {
+    return this.#view ? [...this.#view.quick, ...this.#view.items] : [];
   }
 
   configure(prefs) {
     if (this.prefs && this.prefs.cachePreviews !== prefs.cachePreviews) {
+      this.#cards.clear();
+      this.#quick.clear();
+      this.#stack.clear();
       this.#thumbs.destroy();
       this.#thumbs = createThumbnails({ cache: prefs.cachePreviews });
     }
@@ -69,45 +101,68 @@ export class Gallery {
     }
   }
 
-  reset() {
-    byId('scroll').scrollTop = 0;
-    this.#limit = pageSize;
+  reset() { this.#window.reset(); }
+
+  destroy() {
+    this.#window.destroy();
+    this.#thumbs.destroy();
   }
 
-  destroy() { this.#thumbs.destroy(); }
-
-  #picker(item, style, ...children) {
+  #picker(tile, style, ...children) {
+    const { item } = tile;
     const label = item.name + ' · ' + formatSize(item.size);
-    const choice = this.catalog.choice(item);
-    const pick = button(style, label, () => this.actions.pick(choice), ...children);
-    pick.dataset.item = choice.id;
+    const pick = button(style, label, () => this.actions.pick(this.catalog.choice(tile.item)), ...children);
     pick.addEventListener('keydown', event => {
       if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
       if (event.key !== ' ' && event.key.toLowerCase() !== 'p') return;
       event.preventDefault();
-      if (!event.repeat) this.actions.preview(item);
+      if (!event.repeat) this.actions.preview(tile.item);
     });
     pick.addEventListener('contextmenu', event => {
       event.preventDefault();
-      this.actions.options(item);
+      this.actions.options(tile.item);
     });
-    this.#buttons.set(choice.id, pick);
+    tile.pick = pick;
     return pick;
   }
 
-  #card(item, hint) {
-    const rows = this.prefs.view === 'list';
-    const name = element('bdi', 'filename', item.name);
-    const detail = metadata(item, this.catalog.field, hint, rows);
-    const pick = this.#picker(item, 'pick', art(item, this.#thumbs, rows ? 22 : 33),
-      element('span', 'check', icon('check', 14)), element('span', 'info', name, detail));
-    const actions = element('div', 'actions');
-    if (!item.locked) actions.append(tool('eye', 'Preview ' + item.name, () => this.actions.preview(item)));
-    actions.append(tool('more', 'Options for ' + item.name, () => this.actions.options(item)));
-    return element('div', 'entry', pick, actions);
+  #badge(tile, style = 'check') {
+    const badge = element('span', style);
+    badge.setAttribute('aria-hidden', 'true');
+    if (!this.catalog.field.multiple) badge.append(icon('check', 14));
+    tile.badge = badge;
+    return badge;
   }
 
-  #quick(item) {
+  #mark({pick, item, badge}) {
+    const id = this.catalog.choice(item).id;
+    if (pick.dataset.item !== id) pick.dataset.item = id;
+    const order = this.#order.get(id);
+    const state = String(!!order);
+    if (pick.getAttribute('aria-pressed') !== state) pick.setAttribute('aria-pressed', state);
+    if (this.catalog.field.multiple) {
+      const number = order ? String(order) : '';
+      if (badge.textContent !== number) badge.textContent = number;
+    }
+  }
+
+  #card(tile) {
+    const { item, hint } = tile;
+    const rows = tile.mode === 'list';
+    const name = element('bdi', 'filename', item.name);
+    const detail = metadata(item, this.catalog.field, hint, rows);
+    const pick = this.#picker(tile, 'pick', art(tile, this.#thumbs, rows ? 22 : 33),
+      this.#badge(tile), element('span', 'info', name, detail));
+    const actions = element('div', 'actions');
+    if (!item.locked) actions.append(tool('eye', 'Preview ' + item.name, () => this.actions.preview(tile.item)));
+    actions.append(tool('more', 'Options for ' + item.name, () => this.actions.options(tile.item)));
+    const entry = element('div', 'entry', pick, actions);
+    entry.dataset.kind = category(item);
+    return entry;
+  }
+
+  #single(tile) {
+    const { item } = tile;
     const title = { capture: 'Captured area', history: 'Saved image', clipboard: 'Clipboard' }[item.source];
     const heading = element('span', 'quick-title', title);
     if (item.source === 'clipboard' && category(item) === 'image') {
@@ -115,47 +170,50 @@ export class Gallery {
     }
     const size = item.width ? item.width + ' × ' + item.height : item.name;
     const sub = size + ' · ' + formatSize(item.size);
-    const choose = this.#picker(item, 'quick-choose', art(item, this.#thumbs, 21),
-      element('span', '', heading, element('span', 'quick-sub', sub)),
-      element('span', 'quick-box', icon('check', 13)));
+    const choose = this.#picker(tile, 'quick-choose', art(tile, this.#thumbs, 21),
+      element('span', '', heading, element('span', 'quick-sub', sub)), this.#badge(tile, 'quick-box'));
     const tools = element('div', 'quick-actions');
     if (canEdit(item)) {
       const edit = accepts(this.catalog.field.accept, item) ? 'Edit' : 'Convert';
-      tools.append(button('btn ghost', edit + ' ' + item.name, () => this.actions.edit(item),
+      tools.append(button('btn ghost', edit + ' ' + item.name, () => this.actions.edit(tile.item),
         icon('edit', 16), element('span', '', edit)));
     }
-    tools.append(tool('more', title + ' options', () => this.actions.options(item)));
+    tools.append(tool('more', title + ' options', () => this.actions.options(tile.item)));
     return element('div', 'quick-row', choose, tools);
   }
 
-  #thumbnail(item, index) {
-    const choose = this.#picker(item, 'quick-choose', art(item, this.#thumbs, 21),
-      element('span', 'check', icon('check', 13)));
+  #thumbnail(tile) {
+    const { item } = tile;
+    const choose = this.#picker(tile, 'quick-choose', art(tile, this.#thumbs, 21), this.#badge(tile));
     const source = {capture: 'Capture', history: 'Saved image', clipboard: 'Clipboard image'}[item.source];
     const convert = accepts(this.catalog.field.accept, item) ? '' : ' · Convert';
-    const label = source + ' ' + (index + 1) + ' · ' + choose.title + convert;
+    const label = source + ' · ' + choose.title + convert;
     choose.setAttribute('aria-label', label);
     choose.title = label;
-    if (item.source !== 'clipboard') {
-      choose.append(element('span', 'clip-source', icon(item.source, 12)));
-    }
-    const more = tool('more', 'Options for ' + label, () => this.actions.options(item));
+    if (item.source !== 'clipboard') choose.append(element('span', 'clip-source', icon(item.source, 12)));
+    const more = tool('more', 'Options for ' + label, () => this.actions.options(tile.item));
     return element('div', 'clip', choose, element('div', 'actions', more));
   }
 
   #renderQuick(items) {
     const root = byId('quick');
     root.hidden = !items.length;
-    if (!items.length) return root.replaceChildren();
-    if (items.length === 1) return root.replaceChildren(this.#quick(items[0]));
-    const label = element('div', 'clip-label',
-      element('strong', '', 'Clipboard', element('span', '', String(items.length))),
-      element('small', '', pasteKey + ' to add'));
-    const strip = element('div', 'clip-strip', ...items.map((item, i) => this.#thumbnail(item, i)));
-    const previous = root.querySelector('.clip-strip');
-    const offset = previous?.querySelector('.quick-choose')?.dataset.item === items[0].id ? previous.scrollLeft : 0;
-    root.replaceChildren(element('div', 'clip-row', label, strip));
-    strip.scrollLeft = offset;
+    if (items.length < 2) {
+      this.#strip = null;
+      return this.#quick.sync(root, items, 'single');
+    }
+    if (!this.#strip) {
+      const count = element('span');
+      const label = element('div', 'clip-label', element('strong', '', 'Clipboard', count),
+        element('small', '', pasteKey + ' to add'));
+      const strip = element('div', 'clip-strip');
+      root.replaceChildren(element('div', 'clip-row', label, strip));
+      this.#strip = { count, strip };
+    }
+    const { count, strip } = this.#strip;
+    if (count.textContent !== String(items.length)) count.textContent = String(items.length);
+    if (this.#quick.records.keys().next().value !== items[0].id) strip.scrollLeft = 0;
+    this.#quick.sync(strip, items, 'strip');
   }
 
   #empty(source, filtered, view) {
@@ -173,52 +231,72 @@ export class Gallery {
     return blank;
   }
 
+  #paint(start, end) {
+    const {items, hints} = this.#view;
+    const grid = byId('files');
+    const focused = document.activeElement;
+    const id = focused?.dataset?.item;
+    this.#cards.sync(grid, items.slice(start, end), this.prefs.view, hints);
+    for (const tile of this.#cards.records.values()) this.#mark(tile);
+    if (id && focused !== document.activeElement) {
+      this.#cards.records.get(id)?.pick.focus({preventScroll: true});
+    }
+  }
+
+  #notice(locked, pasteFallback) {
+    const key = Number(locked) + 2 * Number(!!pasteFallback);
+    if (key === this.#noticeKey) return;
+    this.#noticeKey = key;
+    const notice = byId('notice');
+    notice.hidden = !locked && !pasteFallback;
+    const messages = [];
+    if (pasteFallback) messages.push('Press ' + pasteKey + ' to paste files.');
+    if (locked) messages.push('Allow file URL access to open downloads.');
+    notice.replaceChildren(messages.join(' '));
+    if (locked) notice.append(button('btn', 'Open extension settings', this.actions.access, 'Enable access'));
+  }
+
   render() {
     const source = this.actions.source();
     const query = byId('query').value.trim();
     const kind = byId('kind').value;
-    const view = this.catalog.view(source, query, kind);
     const focus = document.activeElement?.dataset?.item;
-    const files = byId('files');
-    this.#thumbs.reset();
-    this.#buttons.clear();
+    const view = this.catalog.view(source, query, kind);
+    this.#view = view;
     for (const tab of byId('tabs').children) {
-      tab.setAttribute('aria-pressed', String(tab.dataset.source === source));
+      const active = String(tab.dataset.source === source);
+      if (active !== tab.getAttribute('aria-pressed')) tab.setAttribute('aria-pressed', active);
     }
     byId('kind').parentElement.classList.toggle('active', kind !== 'all');
     this.#renderQuick(view.quick);
-    const notice = byId('notice');
-    const pasteFallback = source === 'recent' && this.catalog.error('clipboard');
-    notice.hidden = !view.locked && !pasteFallback;
-    const messages = [];
-    if (pasteFallback) messages.push('Press ' + pasteKey + ' to paste files.');
-    if (view.locked) messages.push('Allow file URL access to open downloads.');
-    notice.replaceChildren(messages.join(' '));
-    if (view.locked) notice.append(button('btn', 'Open extension settings', this.actions.access, 'Enable access'));
-
-    const cards = view.items.slice(0, this.#limit).map(item => this.#card(item, view.hints.get(item.id)));
-    if (!cards.length && view.quick.length && !view.error && !view.loading) {
-      cards.push(element('div', 'empty', 'Drop files here or paste another file.',
-        button('btn', 'Add files', this.actions.import, icon('plus', 16), 'Add files')));
-    } else if (!cards.length) cards.push(this.#empty(source, query || kind !== 'all', view));
-    files.replaceChildren(...cards);
-    byId('load-more').hidden = view.items.length <= this.#limit;
+    this.#notice(view.locked, source === 'recent' && this.catalog.error('clipboard'));
+    this.#window.update(view.items.length);
+    if (!view.items.length) {
+      const empty = view.quick.length && !view.error && !view.loading
+        ? element('div', 'empty', 'Drop files here or paste another file.',
+          button('btn', 'Add files', this.actions.import, icon('plus', 16), 'Add files'))
+        : this.#empty(source, query || kind !== 'all', view);
+      byId('files').replaceChildren(empty);
+    }
     this.updateTray();
-    if (focus) this.#buttons.get(focus)?.focus({ preventScroll: true });
+    if (focus && document.activeElement?.dataset?.item !== focus) {
+      const tile = this.#quick.records.get(focus) || this.#cards.records.get(focus);
+      tile?.pick.focus({preventScroll: true});
+    }
   }
 
-  // Selection changes should not rebuild the grid or restart any visible file reads.
   updateTray() {
-    for (const [id, pick] of this.#buttons) {
-      const state = String(this.selection.has(id));
-      if (pick.getAttribute('aria-pressed') !== state) pick.setAttribute('aria-pressed', state);
-    }
-    const { size, bytes } = this.selection;
+    const { items, size, bytes } = this.selection;
+    this.#order = new Map(items.map((item, i) => [item.id, i + 1]));
+    for (const tile of this.#cards.records.values()) this.#mark(tile);
+    for (const tile of this.#quick.records.values()) this.#mark(tile);
     byId('tray').hidden = !size;
-    byId('stack').replaceChildren(...this.selection.items.slice(0, 3).map(item => art(item, this.#thumbs, 16)));
+    this.#stack.sync(byId('stack'), items.slice(0, 3), 'stack');
+    if (!size) return;
+    for (const {visual} of this.#stack.records.values()) visual.draggable = size > 1;
     byId('count').textContent = size + ' selected';
     byId('total').textContent = formatSize(bytes);
     byId('review').setAttribute('aria-label', 'Review ' + size + ' selected, ' + formatSize(bytes));
-    byId('attach').querySelector('span').textContent = size === 1 ? 'Attach file' : 'Attach ' + size + ' files';
+    byId('attach').querySelector('span').textContent = attachmentLabel(items);
   }
 }

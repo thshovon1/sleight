@@ -16,6 +16,8 @@ export async function claim(event, token, parentWindow) {
 export class Session extends EventTarget {
   #pending = new Map();
   #expanded = false;
+  #preferred = 556;
+  #sentHeight = 0;
 
   constructor(port, field, height) {
     super();
@@ -40,11 +42,19 @@ export class Session extends EventTarget {
     }
   }
 
+  fit(height) {
+    if (this.#preferred === height) return;
+    this.#preferred = height;
+    if (!this.#expanded) this.resize();
+  }
+
   resize(expanded = false) {
     this.#expanded = expanded;
     const available = Math.max(270, (Number(this.viewport) || 800) - 16);
-    const height = expanded ? 695 : Math.max(400, Math.min(555, available * .7));
-    this.send('size', { height: Math.min(height, available) });
+    const height = Math.min(expanded ? 695 : this.#preferred, available);
+    if (height === this.#sentHeight) return;
+    this.#sentHeight = height;
+    this.send('size', { height });
   }
 
   request(type, payload) {

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fileType, category, formatSize, accepts, imageOutput, canEdit, filterItems } from '../sleight/shared/files.js';
+import { fileType, category, formatSize, accepts, imageOutput, canEdit } from '../sleight/shared/files.js';
+import { filterItems } from '../sleight/core/search.js';
 
 test('known download suffix overrides ambiguous headers, unknown suffix uses clean MIME', () => {
   assert.equal(fileType('Document.PDF', 'application/octet-stream'), 'application/pdf');

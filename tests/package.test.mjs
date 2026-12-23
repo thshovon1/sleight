@@ -15,7 +15,7 @@ function local(ref, owner = 'manifest.json') {
 }
 
 test('MV3 entry points and minimal existing permission list stay consistent', () => {
-  assert.equal(manifest.version, '2.1.0');
+  assert.equal(manifest.version, '3.0.0');
   assert.equal(manifest.manifest_version, 3);
   assert.ok(manifest.description.length <= 132);
   assert.deepEqual([...manifest.permissions].sort(), ['clipboardRead','downloads','scripting','storage']);

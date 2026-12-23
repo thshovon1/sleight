@@ -1,11 +1,6 @@
+import { outputFormats } from './formats.js';
 import { icon } from '../shared/icons.js';
-import { accepts, fileType, formatSize } from '../shared/files.js';
-
-const formats = [
-  { type: 'image/png', label: 'PNG', ext: '.png' },
-  { type: 'image/jpeg', label: 'JPEG', ext: '.jpg' },
-  { type: 'image/webp', label: 'WebP', ext: '.webp' }
-];
+import { fileType, formatSize } from '../shared/files.js';
 
 function element(tag, css, ...children) {
   const node = document.createElement(tag);
@@ -33,17 +28,6 @@ function numberInput(label, min, max, value = '') {
   node.value = value;
   node.setAttribute('aria-label', label);
   return node;
-}
-
-export function outputFormats(file, accept) {
-  const base = file.name.replace(/\.[^./]+$/, '').replace(/ \(edited\)$/, '') || 'Image';
-  const suffix = accept?.split(',').map(rule => rule.trim().toLowerCase())
-    .find(rule => rule === '.jpeg' || rule === '.jpg');
-  return formats.map(({ type, ext, label }) => {
-    const stem = base + ' (edited)';
-    const name = stem + (ext === '.jpg' && suffix ? suffix : ext);
-    return { name, type, label, allowed: accepts(accept, { name, type }) };
-  });
 }
 
 export function createUI(file, accept, targetKB) {

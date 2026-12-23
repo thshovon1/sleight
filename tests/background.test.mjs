@@ -71,6 +71,18 @@ test('sessions are tab-bound, one-use, origin checked and atomically claimed', a
   assert.equal((await send(start)).ok, false);
 });
 
+test('sessions accept only positive integer byte hints up to one GiB', async () => {
+  for (const maxBytes of [1, 2 ** 30, 0, -1, 1.25, '1000', 2 ** 30 + 1, Infinity, null]) {
+    assert.ok((await send({ ...open, field: { ...field, maxBytes } })).ok);
+    const reply = await send(claim, chooser);
+    assert.ok(reply.ok);
+    const valid = maxBytes === 1 || maxBytes === 2 ** 30;
+    assert.equal('maxBytes' in reply.field, valid);
+    if (valid) assert.equal(reply.field.maxBytes, maxBytes);
+    await send({ type: 'fp:end-session', sessionId });
+  }
+});
+
 test('expired sessions and closed tabs cannot be claimed', async () => {
   await send(open);
   session.chooserSessions[sessionId].created -= 61_000;
@@ -134,4 +146,33 @@ test('only popup reads capture state and outdated discards preserve newer images
   assert.ok(session.capture);
   await send(discard, popup);
   assert.equal(session.capture, undefined);
+});
+
+test('only the originating bridge can record opted-in usage once for a claimed chooser', async t => {
+  const key = 'sleightWorkspaceV1';
+  const id = 'b'.repeat(32);
+  const begin = {...open,sessionId:id};
+  const authorize = {...claim,sessionId:id};
+  const end = {type:'fp:end-session', sessionId:id, usage:['download:32','download:32','C:/Users/Private/Paper.pdf','clipboard:42']};
+  const store = chrome.storage.local;
+  store.set = async next => Object.assign(local, structuredClone(next));
+  t.after(()=>{ delete local[key]; delete store.set; });
+  local[key] = {sites:[{host:'example.com', enabled:true, usage:[]}], collections:[]};
+  const usage = () => local[key].sites[0].usage;
+  assert.ok((await send(begin)).ok);
+  await send(end);
+  assert.deepEqual(usage(),[]);
+  assert.ok((await send(begin)).ok);
+  assert.ok((await send(authorize,chooser)).ok);
+  await send(end,{...bridge,documentId:'different'});
+  assert.deepEqual(usage(),[]);
+  await send(end);
+  await send(end);
+  assert.deepEqual(usage(),[{id:'download:32', count:1}]);
+  local[key].sites[0].enabled = false;
+  local[key].sites[0].usage = [];
+  await send(begin);
+  await send(authorize,chooser);
+  await send(end);
+  assert.deepEqual(usage(),[]);
 });

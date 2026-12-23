@@ -37,6 +37,22 @@ export class Selection {
     this.#selected = new Map(rows);
   }
 
+  // Apply a whole batch in tray order, including any item prepared from its
+  // own menu. A single-file field still replaces its previous selection.
+  applyCopies(replacements) {
+    const next = new Map();
+    for (const [id, item] of this.#selected) {
+      const copy = replacements.get(id) || item;
+      next.set(copy.id, copy);
+    }
+    for (const [id, copy] of replacements) {
+      if (this.has(id)) continue;
+      if (!this.#multiple) next.clear();
+      next.set(copy.id, copy);
+    }
+    this.#selected = next;
+  }
+
   move(id, delta) {
     if (!this.has(id) || !Number.isInteger(delta)) return;
     const rows = [...this.#selected];
@@ -68,6 +84,13 @@ function validate(file, item, accept) {
 
 const HASH_LIMIT = 32 * 1024 ** 2;
 
+export async function digestKey(file, signal) {
+  const bytes = await file.arrayBuffer();
+  signal?.throwIfAborted();
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return file.size + ':' + new Uint8Array(digest).join('.');
+}
+
 async function findDuplicates(files) {
   const duplicates = [];
   if (files.length < 2 || !globalThis.crypto?.subtle) return duplicates;
@@ -78,8 +101,7 @@ async function findDuplicates(files) {
   const seen = new Set();
   for (const file of files) {
     if (file.size > HASH_LIMIT || counts.get(file.size) < 2) continue;
-    const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
-    const key = file.size + ':' + new Uint8Array(digest).join('.');
+    const key = await digestKey(file);
     if (seen.has(key)) duplicates.push(file.name);
     else seen.add(key);
   }
@@ -103,16 +125,19 @@ export async function prepareAttachment(items, field) {
 }
 
 // A browser's numbered suffix suggests related versions, never byte equality.
-export function versionHints(items) {
+export function versionGroups(items) {
   const groups = new Map();
-  const hints = new Map();
   for (const item of items) {
     const name = item.name.normalize().toLowerCase().replace(/\s*\(\d{1,3}\)(?=\.[^.]+$|$)/, '');
     if (!groups.has(name)) groups.set(name, []);
     groups.get(name).push(item);
   }
-  for (const group of groups.values()) {
-    if (group.length < 2) continue;
+  return [...groups.values()].filter(group => group.length > 1);
+}
+
+export function versionHints(items) {
+  const hints = new Map();
+  for (const group of versionGroups(items)) {
     const newest = group.reduce((max, row) => Math.max(max, row.time || 0), 0);
     const tied = group.filter(row => row.time === newest).length > 1;
     for (const { id, time } of group) {

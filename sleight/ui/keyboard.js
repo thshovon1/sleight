@@ -1,4 +1,5 @@
 import { byId } from './elements.js';
+import { windowFor } from './window.js';
 
 const navigationKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
 
@@ -9,17 +10,22 @@ function clips() {
 
 function nextFocus(key, target, lastClip) {
   const grid = byId('files');
+  const results = windowFor(grid);
+  const first = () => results ? results.at(0) : grid.querySelector('.pick');
   if (target === byId('query')) {
-    if (key === 'ArrowDown') return clips()[0] ?? grid.querySelector('.pick');
+    if (key === 'ArrowDown') return clips()[0] ?? first();
     return;
   }
   const inStrip = target.matches('.quick-choose');
   if (!inStrip && !target.matches('.pick')) return;
   if (inStrip && key === 'ArrowUp') return byId('query');
-  if (inStrip && key === 'ArrowDown') return grid.querySelector('.pick') ?? target;
+  if (inStrip && key === 'ArrowDown') return first() ?? target;
   const picks = inStrip ? clips() : [...grid.querySelectorAll('.pick')];
-  const index = picks.indexOf(target);
-  if (index < 0) return;
+  const local = picks.indexOf(target);
+  if (local < 0) return;
+  const list = inStrip ? undefined : results;
+  const index = local + (list?.start ?? 0);
+  const count = list?.count ?? picks.length;
   const vertical = key === 'ArrowUp' || key === 'ArrowDown';
   const columns = !vertical || grid.classList.contains('rows') ? 1 :
     getComputedStyle(grid).gridTemplateColumns.split(' ').length;
@@ -30,9 +36,10 @@ function nextFocus(key, target, lastClip) {
   const next = {
     ArrowLeft: index - 1, ArrowRight: index + 1,
     ArrowUp: index - columns, ArrowDown: index + columns,
-    Home: 0, End: picks.length - 1,
+    Home: 0, End: count - 1,
   }[key];
-  return picks[Math.min(picks.length - 1, Math.max(0, next))];
+  const destination = Math.min(count - 1, Math.max(0, next));
+  return list ? list.at(destination) : picks[destination];
 }
 
 function wrapTab(event) {

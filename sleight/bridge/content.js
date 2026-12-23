@@ -79,7 +79,7 @@
   }
 
   function position(pick) {
-    const width = Math.min(672, innerWidth - 16);
+    const width = Math.min(698, innerWidth - 16);
     const height = Math.min(pick.height, innerHeight - 16);
     const anchor = anchorBox(pick.focus) || anchorBox(pick.input) || pick.pointer;
     const x = anchor?.left ?? (innerWidth - width) / 2;
@@ -122,7 +122,7 @@
     if (outcome === 'cancel') pick.input.dispatchEvent(new Event('cancel', { bubbles: true }));
     releaseInput(pick.input);
     if (restore && pick.focus?.isConnected) pick.focus.focus?.({ preventScroll: true });
-    send('fp:end-session', { sessionId: pick.id });
+    send('fp:end-session', { sessionId: pick.id, usage: outcome === 'attached' ? pick.usage : undefined });
   }
 
   function lost(pick) {
@@ -169,6 +169,7 @@
     } catch { return fail('transfer'); }
 
     pick.committed = true;
+    if (Array.isArray(data.usage)) pick.usage = data.usage.slice(0, 48);
     pick.input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
     pick.input.dispatchEvent(new Event('change', { bubbles: true }));
     emit(pick, { type: 'attach-result', ok: true });
@@ -286,6 +287,30 @@
     });
   }
 
+  // Only read an explicit per-file hint from this control or its own label.
+  // Bare data-max-file-size values have no consistent unit across sites.
+  function sizeHint(input, label) {
+    const bounded = bytes => Number.isSafeInteger(bytes) && bytes > 0 && bytes <= 2 ** 30 ? bytes : undefined;
+    for (const key of ['data-max-file-size-bytes', 'data-max-bytes']) {
+      const value = input.getAttribute(key);
+      if (value !== null) return value.length <= 32 && /^\d{1,10}$/.test(value.trim()) ? bounded(Number(value)) : undefined;
+    }
+    let value = input.getAttribute('data-max-file-size');
+    if (value === null) {
+      if (label.length > 256 || /\b(total|combined|aggregate|overall|batch)\b/i.test(label)) return;
+      const sizes = [...label.matchAll(/\b\d+(?:\.\d+)?\s*[km]i?b\b/gi)];
+      if (sizes.length !== 1) return;
+      const prefix = label.slice(0, sizes[0].index).trimEnd();
+      if (!/\bmax(?:imum)?\.?(?:\s+(?:file\s+)?size)?(?:\s*(?:[:=]|is\b|of\b))?$/i.test(prefix)) return;
+      value = sizes[0][0];
+    }
+    if (value.length > 32) return;
+    const match = /^\s*(\d{1,7}(?:\.\d{1,6})?)\s*([km]i?b)\s*$/i.exec(value);
+    if (!match) return;
+    const scale = { kb: 1000, mb: 1e6, kib: 1024, mib: 2 ** 20 };
+    return bounded(Math.round(Number(match[1]) * scale[match[2].toLowerCase()]));
+  }
+
   async function open(input) {
     let focus = document.activeElement;
     while (focus?.shadowRoot?.activeElement) focus = focus.shadowRoot.activeElement;
@@ -294,8 +319,10 @@
     const origin = location.origin === 'null' ? globalThis.origin : location.origin;
     const field = { site, origin, label: label.trim().slice(0, 64),
       accept: input.accept, multiple: input.multiple };
+    const maxBytes = sizeHint(input, label);
+    if (maxBytes) field.maxBytes = maxBytes;
     const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
-    const pick = { id, field, input, focus, height: 490, abort: new AbortController(),
+    const pick = { id, field, input, focus, height: 556, abort: new AbortController(),
       pointer: pointer && performance.now() - pointer.at < 1500 ? pointer : null };
     current = pick;
     pick.timeout = setTimeout(() => {

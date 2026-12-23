@@ -1,3 +1,4 @@
+import { recordUsage } from './core/workspace.js';
 import { removeDownloadPreviews } from './media/thumb-cache.js';
 
 const privateMode = Boolean(chrome.extension.inIncognitoContext);
@@ -81,6 +82,8 @@ async function openSession({ sessionId, field }, sender) {
 
   const { offSites = [] } = await chrome.storage.local.get('offSites');
   if (offSites.includes(site) || offSites.includes(new URL(origin).hostname)) return failed;
+  const { maxBytes } = field;
+  const hasLimit = Number.isSafeInteger(maxBytes) && maxBytes > 0 && maxBytes <= 2 ** 30;
   const { tab, frameId, documentId } = sender;
   return sessions(records => {
     if (records[sessionId]) return failed;
@@ -90,7 +93,7 @@ async function openSession({ sessionId, field }, sender) {
     records[sessionId] = {
       tabId: tab.id, frameId, documentId, created: Date.now(),
       field: { site, origin, topOrigin: top.origin, label: String(field.label || '').slice(0, 100),
-        accept: field.accept, multiple: field.multiple },
+        accept: field.accept, multiple: field.multiple, ...(hasLimit ? { maxBytes } : {}) },
     };
     return success;
   });
@@ -246,11 +249,18 @@ async function handle(message, sender) {
   switch (type) {
     case 'fp:open-session': return openSession(message, sender);
     case 'fp:claim-session': return claimSession(message, sender);
-    case 'fp:end-session':
-      return sessions(records => {
-        if (owns(records[sessionId], sender)) delete records[sessionId];
-        return success;
+    case 'fp:end-session': {
+      const host = await sessions(records => {
+        const entry = records[sessionId];
+        if (!owns(entry, sender)) return;
+        delete records[sessionId];
+        return entry.chooser && web(entry.field.origin)?.hostname;
       });
+      if (host && !privateMode && Array.isArray(message.usage) && message.usage.length) {
+        await recordUsage(host, message.usage.slice(0, 48));
+      }
+      return success;
+    }
     case 'fp:capture-start': {
       const allowed = await sessions(records => {
         const entry = records[sessionId];

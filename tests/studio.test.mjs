@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bounds, constrain, fitTarget, initialScene, moveCrop, resize, rotate } from '../sleight/media/studio-model.js';
 import { withCrop } from '../sleight/media/studio-canvas.js';
-import { outputFormats } from '../sleight/media/studio-ui.js';
+import { outputFormats } from '../sleight/media/formats.js';
 import { paint } from '../sleight/media/studio-render.js';
 import { createRequire } from 'node:module';
 

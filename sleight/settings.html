@@ -29,6 +29,8 @@
         <summary data-icon="info">Getting started with Sleight<span data-icon="down"></span></summary>
         <p>Copy a screenshot or download a file, then click an upload button on a website. Pick a file in Sleight. For several files, paste each image into the picker, select the thumbnails and choose <b>Attach</b>.</p>
         <p>Choose <b>Browse PC</b> for your computer’s file dialog. You can also hold <kbd>Shift</kbd> when clicking the upload button to skip Sleight.</p>
+        <p>Use <b>Prepare</b> to rename or resize selected files before attaching. Press <kbd>Space</kbd> to preview a file and use the arrow keys to move between previews.</p>
+        <p>Open the picker’s <b>More</b> menu to search inside files, manage pinned collections or set site preferences. File contents stay in the open picker.</p>
       </details>
       <p class="note" id="private-note" hidden>Private window. Open settings in a regular window to manage saved files, folders and preview storage.</p>
 
@@ -44,8 +46,9 @@
             </div>
           </div>
           <div class="row">
-            <div><h3 id="view-label">File layout</h3><p>Switch views in the picker at any time.</p></div>
+            <div><h3 id="view-label">File layout</h3><p>Auto uses a gallery for photos and a list for documents.</p></div>
             <div class="segments" role="radiogroup" aria-labelledby="view-label">
+              <label><input type="radio" name="view" value="auto"><span>Auto</span></label>
               <label><input type="radio" name="view" value="grid"><span data-icon="grid">Grid</span></label>
               <label><input type="radio" name="view" value="list"><span data-icon="list">List</span></label>
             </div>
@@ -65,7 +68,7 @@
             <input type="checkbox" role="switch" name="quickAttach">
           </label>
           <label class="row toggle">
-            <span><b>Show clipboard</b><small>Check for files and images when the picker opens or regains focus. You can always paste more with Ctrl+V.</small></span>
+            <span><b>Show clipboard</b><small>Read images and files only while the picker is open. You can always paste more with Ctrl+V.</small></span>
             <input type="checkbox" role="switch" name="showClipboard">
           </label>
           <label class="row toggle">

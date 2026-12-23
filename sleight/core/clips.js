@@ -5,7 +5,9 @@ import { HISTORY_INDEX, rememberImages } from '../sources/vault.js';
 // images only live in this picker, separately from opt-in session history.
 export function mergeClips(batch, previous) {
   const prior = new Map(previous.map(item => [item.id, item]));
+  const refreshed = new Set();
   const merged = batch.map(item => {
+    if (item.refreshSlot) refreshed.add(item.refreshSlot);
     const existing = prior.get(item.id);
     prior.delete(item.id);
     return item.clipKey && existing ? existing : item;
@@ -13,6 +15,7 @@ export function mergeClips(batch, previous) {
   let bytes = merged.reduce((sum, item) => sum + item.size, 0);
   for (const item of prior.values()) {
     if (merged.length >= 8) break;
+    if (refreshed.has(item.refreshSlot)) continue;
     if (!item.type.startsWith('image/') || bytes + item.size > 64 * 1024 ** 2) continue;
     bytes += item.size;
     merged.push(item);
@@ -104,8 +107,6 @@ export class ClipboardSession {
       if (generation !== this.#generation) return [];
       const items = await clipboardItems(files, item => this.catalog.allowed(item));
       if (generation !== this.#generation) return [];
-      // Explicit file pastes with the same name and metadata can differ.
-      for (const item of items) if (!item.clipKey) item.id = 'clipboard:' + crypto.randomUUID();
       this.catalog.insertClips(items);
       this.#ingested(items);
       return items;

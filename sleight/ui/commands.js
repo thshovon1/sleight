@@ -2,6 +2,7 @@ import { canEdit, category, formatSize } from '../shared/files.js';
 import { setSite } from '../shared/prefs.js';
 import { saveItem, removeSaved } from '../sources/vault.js';
 import { menu, confirmAction } from './sheets.js';
+import { applyPrepared, prepareSelection } from './prepare-selection.js';
 import { notify } from './elements.js';
 
 export async function showOptions(app) {
@@ -12,6 +13,9 @@ export async function showOptions(app) {
   ].join(' · '), [
     ['import', 'plus', 'Add files from PC'],
     app.catalog.output && ['capture', 'capture', 'Capture area'],
+    ['index', 'search', 'Search inside files'],
+    ['similar', 'copy', 'Review similar files'],
+    !chrome.extension.inIncognitoContext && ['workspace', 'folder', 'Workspace & collections'],
     ['refresh', 'refresh', 'Refresh files and clipboard'],
     ['keys', 'keyboard', 'Keyboard shortcuts'],
     ['settings', 'settings', 'Sleight settings'],
@@ -19,15 +23,23 @@ export async function showOptions(app) {
   ]);
   switch (action) {
     case 'import': app.import(); break;
+    case 'index': return (await import('./index-contents.js')).indexContents(app);
+    case 'similar': return (await import('./similar.js')).reviewSimilar(app);
+    case 'workspace': {
+      const previous = app.workspace.view;
+      await (await import('./workspace.js')).openWorkspace(app);
+      if (previous !== app.workspace.view) app.followLayout();
+      break;
+    }
     case 'capture': return app.capture();
     case 'refresh': app.refresh(); break;
     case 'settings': await app.settings(); break;
     case 'disable': await setSite(field.site, true); break;
     case 'keys':
       await menu('Keyboard shortcuts', 'Hold Shift when clicking an upload button to open the system file picker.', [
-        ['search', 'search', '/   Search by name, type or date'],
+        ['search', 'search', '/   Search by name, type, date or size'],
         ['paste', 'clipboard', 'Ctrl + V   Add another clipboard image'],
-        ['preview', 'eye', 'Space   Preview focused file'],
+        ['preview', 'eye', 'Space   Preview · ← / → to navigate'],
         ['enter', 'check', 'Enter   Choose focused file'],
         ['attach', 'enter', 'Ctrl + Enter   Attach selection'],
         ['close', 'x', 'Esc   Clear filters or close'],
@@ -50,6 +62,8 @@ export async function showItemOptions(app, item) {
   const action = await menu(item.name, describe(item), [
     ['preview', 'eye', 'Preview'],
     canEdit(item) && ['edit', 'edit', 'Edit, resize or convert'],
+    ['prepare', 'convert', 'Prepare a copy'],
+    pinned && ['collection', 'folder', 'Manage collections'],
     !privateMode && !pinned && ['pin', 'pin', 'Pin a copy on this device'],
     !privateMode && app.prefs.rememberClips && clip && ['history', 'history', 'Keep for 30 minutes'],
     (clip || captured || item.source === 'edit') && ['save', 'download', 'Save a copy'],
@@ -60,6 +74,8 @@ export async function showItemOptions(app, item) {
   switch (action) {
     case 'preview': return inspect(app, item, false);
     case 'edit': return inspect(app, item, true);
+    case 'prepare': return prepareSelection(app, [item]);
+    case 'collection': return (await import('./workspace.js')).pickCollection(app, item);
     case 'pin':
     case 'history': {
       const source = action === 'pin' ? 'pinned' : 'history';
@@ -70,6 +86,7 @@ export async function showItemOptions(app, item) {
     case 'remove':
       if (pinned && !await confirmAction('Remove pinned copy?', 'This deletes the copy kept by Sleight. The original remains in its folder.', 'Remove copy')) return;
       await removeSaved(item.id);
+      if (pinned) await app.workspace?.forgetPin(item.id).catch(() => {});
       app.selection.remove(item.id);
       if (history) await app.clips.refreshHistory();
       else await app.catalog.refresh(item.source);
@@ -104,20 +121,18 @@ export async function inspect(app, item, edit) {
   const limit = { image: 40, pdf: 32, text: 32 }[kind] || 1024;
   const maxBytes = limit * 1024 ** 2;
   if (item.size > maxBytes) throw new Error('Choose a file up to ' + limit + ' MB to ' + (edit ? 'edit.' : 'preview.'));
-  const [file, module] = await Promise.all([
-    item.load({maxBytes}),
-    edit ? import('../media/studio.js') : import('../media/preview.js'),
-  ]);
   app.session.resize(true);
   try {
-    if (!edit) return await module.previewFile(file);
+    if (!edit) {
+      const { quickLook } = await import('../media/preview.js');
+      const candidates = app.gallery.visibleItems.filter(row => !row.locked && !row.networkShare &&
+        ['image', 'pdf', 'audio', 'video', 'text'].includes(category(row)));
+      return await quickLook(candidates.includes(item) ? candidates : [item], item);
+    }
+    const [file, module] = await Promise.all([item.load({maxBytes}), import('../media/studio.js')]);
     const edited = await module.editImage(file, { accept: app.session.field.accept });
     if (!edited) return;
-    const usedCapture = item.source === 'capture' ? item.createdAt : item.captureTime;
-    const [copy] = app.catalog.add([edited], 'edit', usedCapture);
-    const original = app.catalog.choice(item).id;
-    if (app.selection.has(original)) app.selection.replace(original, copy);
-    else app.selection.toggle(copy);
+    applyPrepared(app, [item], [edited]);
     app.go('recent');
     notify('Edited copy selected. The original is unchanged.');
   } finally {
