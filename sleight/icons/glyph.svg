@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>Sleight</title>
+  <path fill="#3456DB" d="M42 0H86C116 0 128 12 128 42V86C128 116 116 128 86 128H42C12 128 0 116 0 86V42C0 12 12 0 42 0Z"/>
+  <path fill="#fff" d="M106 25 87 44H50a6 6 0 0 0 0 12h16L47 75a25 25 0 0 1 3-50Z
+                        M22 103 41 84H78a6 6 0 0 0 0-12H62l19-19a25 25 0 0 1-3 50Z"/>
+</svg>

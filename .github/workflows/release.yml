@@ -1,54 +1,51 @@
 name: Release
 
+# Publish a release on GitHub (Releases → Draft a new release → tag v3.0.0 → Publish):
+# this tests the tagged version, packages it and attaches the ZIP with its SHA-256.
 on:
-  push:
-    tags: ['v*.*.*']
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to (re)attach the ZIP to, e.g. v3.0.0
+        required: true
 
 permissions:
   contents: write
 
 jobs:
-  release:
-    name: Publish the release
+  package:
+    name: Test, package and attach
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
           cache: npm
-
       - run: npm ci
 
-      - name: The tag matches package.json
-        id: version
+      - name: The tag matches the extension's version
         run: |
-          version=$(node -p "require('./package.json').version")
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+          version=$(node -p "require('./sleight/manifest.json').version")
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::Tag $TAG does not match manifest version $version"
             exit 1
           fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
 
-      - name: Unit tests
-        run: npm run test:unit
+      - name: Offline tests
+        run: npm test
 
-      - name: Type check, build and package
-        run: npm run release
+      - name: Package
+        run: npm run package
 
-      - name: Release notes from the changelog
-        run: node scripts/changelog.mjs "${{ steps.version.outputs.version }}" > release-notes.md
-
-      - name: Publish
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          gh release create "$GITHUB_REF_NAME" \
-            "release/sleight-$VERSION.zip" \
-            "release/sleight-$VERSION.zip.sha256" \
-            --title "Sleight $VERSION" \
-            --notes-file release-notes.md \
-            --verify-tag
+      - name: Attach to the release
+        run: gh release upload "$TAG" release/* --clobber

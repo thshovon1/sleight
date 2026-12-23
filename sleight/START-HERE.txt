@@ -1,0 +1,99 @@
+Sleight 3.0.0  |  Chrome and Microsoft Edge  |  Unpacked test build
+
+INSTALL OR UPDATE
+
+Already using Sleight 2.x? Back up the old extension folder. Replace its
+contents with the files from this ZIP, keeping manifest.json at the same
+path. Open edge://extensions or chrome://extensions, click Reload on the
+Sleight card, then refresh your website tabs. Keeping the path helps
+preserve the extension ID, settings and pinned copies. Select Settings >
+Appearance > File layout > Auto if a previous Grid or List choice remains.
+
+For a fresh install, extract this ZIP to a permanent folder. Open your
+browser's extensions page, turn on Developer mode, choose Load unpacked
+and select the folder containing manifest.json. Disable other copies of
+Sleight to avoid duplicate pickers. The manifest targets Chromium 123+.
+
+To preview and attach recent browser downloads, open Sleight's Details
+and enable Allow access to file URLs. Browse PC and manual imports work
+without this permission. Settings lets you connect read-only folders.
+
+ATTACH YOUR FIRST FILES
+
+Click a website's file upload button. Auto uses a gallery for photo fields
+and a list for documents. Use the view buttons to switch for this picker.
+
+Single-file fields can attach immediately. Turn off One-click attachment
+in Settings to review first. For multi-file fields, choose files in order.
+Drag the first few thumbnails to rearrange them, or click the selected
+count to reorder or remove any file. Then choose Attach. A site may start
+uploading as soon as it receives files.
+
+Browse PC exits Sleight and opens the system dialog. To combine PC files
+with clipboard images and downloads, drop files into the panel or choose
+More > Add files from PC. Hold Shift when clicking a site's upload control
+to bypass Sleight. You can turn Sleight off for a site from the toolbar.
+
+CLIPBOARD AND CAPTURE
+
+Paste several images one at a time with Ctrl+V while the picker is open.
+New images appear first. On Windows, Win+V lets you paste older items if
+Windows clipboard history was enabled. Sleight can only show images that
+reach the picker. It cannot import an entire earlier Windows history.
+
+For the next upload, turn on Remember images in the toolbar. Saved clips
+share a limit of eight files and 2 MiB total. Copies expire after 30 minutes
+or at the end of the browser session. Larger images can still be used in
+the open picker. Clearing history leaves the system clipboard untouched.
+
+Use More > Capture area for image-compatible fields. Drag a rectangle,
+press Enter for the visible page or Escape to cancel. Review the capture
+before attaching. A keyboard shortcut can be assigned in your browser.
+
+FIND AND CHECK FILES
+
+Try "invoice from yesterday", "images under 2 MB" or "type:pdf". Search
+works in the current source. Choose More > Search inside files to include
+text files and the first four PDF pages. This reads up to 24 eligible files
+in your tab and type filter, regardless of the typed phrase. Clear the
+File text included chip or close the picker to clear the temporary index.
+
+No AI installation, language model, account or API key is required. If the
+browser offers image text recognition, it appears as a separate choice for
+that scan. Regular text and PDF search work without it.
+
+Use More > Review similar files to see numbered versions. Check for exact
+matches compares eligible same-size files. No file is deleted or attached
+by the comparison. Press Space on a file to open Quick Look. Left and
+Right switch files, Page Up and Page Down change PDF pages, + and - zoom,
+and 0 fits the preview. Esc returns to the picker.
+
+PREPARE AND ORGANIZE
+
+Select files and choose Prepare, or open a file menu > Prepare a copy.
+Rename a batch, resize photos, remove image metadata or convert to PNG,
+JPEG or WebP. Max KB each uses 1,000 bytes per KB. Preview changes and
+review the measured output before choosing Use copies. The originals
+remain available. Re-encoding can reduce detail, strip metadata and
+flatten animation. JPEG uses white behind transparent areas.
+
+Size hints appear only on fields with explicit limits Sleight recognizes.
+The website makes the final decision. Use smaller images if offered,
+pick another file, or choose Attach anyway if the hint does not apply.
+
+Pin a copy from a file's menu. In Pinned, open Manage collections to add
+a pin to a named group. More > Workspace & collections opens your groups
+and lets you save the view for a site. Frequently used files first is off
+by default. Turning it off clears ranking history for that site. Image
+settings can be saved or forgotten separately in Prepare.
+
+PRIVACY AND CHECKS
+
+Sleight requests site access to handle upload controls and capture the
+active page. Downloads and clipboard access provide picker sources.
+There is no background clipboard watcher. You can disable automatic
+reads in Settings. Pins remain until removed. Manage pins, preview cache,
+temporary history and connected folders in Settings.
+
+This is a test build. Try it with harmless files first. Automated checks
+passed. Live Chrome, Edge and website compatibility still need validation.

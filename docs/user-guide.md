@@ -2,115 +2,112 @@
 
 - [Install](#install)
 - [Update](#update)
-- [Everyday use](#everyday-use)
-- [Clipboard](#clipboard)
-- [Recent downloads](#recent-downloads)
-- [Several files](#several-files)
-- [Crop](#crop)
-- [Capture area](#capture-area)
-- [Turn Sleight off for a site](#turn-sleight-off-for-a-site)
+- [Attach files](#attach-files)
+- [Clipboard and capture](#clipboard-and-capture)
+- [Find a file](#find-a-file)
+- [Check and compare](#check-and-compare)
+- [Prepare copies](#prepare-copies)
+- [Pins, collections and folders](#pins-collections-and-folders)
+- [Skip or turn off Sleight](#skip-or-turn-off-sleight)
 - [Keyboard](#keyboard)
 
 ## Install
 
-Sleight needs desktop Chrome 123 or later. It was designed for Windows 11 and works wherever desktop Chrome does.
+Sleight needs desktop Chrome or Microsoft Edge, version 123 or later.
 
-1. Download `sleight-<version>.zip` from the [latest release](../../../releases/latest).
-2. Extract it to a folder you'll keep, for example `C:\Users\<you>\Extensions\sleight`. In File Explorer: right-click the ZIP, then **Extract All…**. Chrome loads the extension from this folder each time it starts, so don't delete the folder.
-3. In Chrome, open `chrome://extensions`.
-4. Turn on **Developer mode** (top right).
-5. Click **Load unpacked** and select the folder that directly contains `manifest.json`.
-6. Optional: click the puzzle-piece icon in the toolbar and pin **Sleight**.
+1. Download `Sleight-<version>.zip` from the [latest release](https://github.com/thshovon1/sleight/releases/latest) and extract it to a permanent folder. The browser loads Sleight from there each time it starts.
+2. Open `chrome://extensions` or `edge://extensions` and turn on **Developer mode**.
+3. Choose **Load unpacked** and select the folder that contains `manifest.json`.
+4. Open Sleight's **Details** and check that **Allow access to file URLs** is on. Sleight needs it to preview and attach recent downloads. **Browse PC** and dropped files work without it.
+5. Refresh the tabs you already had open.
 
-Tabs that were already open start using Sleight straight away; there's no need to reload them.
+If you have another copy of Sleight, turn it off so that two pickers don't open.
 
-To check the download, compare the ZIP's SHA-256 with the `.sha256` file published next to it:
+To check the download, compare its SHA-256 with the `.sha256` file next to it in the release:
 
 ```powershell
-Get-FileHash .\sleight-<version>.zip -Algorithm SHA256
+Get-FileHash .\Sleight-3.0.0.zip -Algorithm SHA256
 ```
 
 ## Update
 
-Replace the contents of the folder Chrome loads Sleight from with the new files. Then click the reload arrow on Sleight's card in `chrome://extensions`. Your settings stay, including the sites you turned off.
+1. Back up Sleight's folder.
+2. Replace its contents with the new files, so that `manifest.json` stays at the same path. This keeps your settings and pins.
+3. Click **Reload** on Sleight's card, then refresh your tabs.
 
-This also works when updating from **Framepick**, Sleight's earlier name: the card then says Sleight. Removing the old card and loading a new folder works too, but removing an extension deletes its settings, so you would turn those sites off again.
+If photo fields still open as a list, set **Settings → Appearance → File layout** to **Auto**.
 
-## Everyday use
+## Attach files
 
-Click a site's upload button as usual. Sleight opens beside it:
+Click a site's upload button. Photo fields open a gallery and document fields open a list. The view buttons change the layout for this picker.
 
-- **Clipboard** (left): what is on your system clipboard right now.
-- **Recent downloads** (right): files Chrome downloaded, newest first, showing only the types the field accepts.
-- **Show all files** (top): the normal file dialog.
+- **One file:** click it. It can attach at once. Turn off **One-click attachment** in Settings to review first.
+- **Several files:** click them in the order you want. Drag the first thumbnails in the tray, or click the selected count, to reorder or remove files. Then choose **Attach**.
+- **Files from elsewhere:** drop them into the picker, or choose **More → Add files from PC**.
 
-Click a tile to attach that file. If you close the panel without picking, the site hears that the pick was cancelled, as it does when you close the system dialog.
+A site may start uploading as soon as it receives a file.
 
-If there is nothing useful to show, the normal file dialog opens straight away. An example is a CV field that wants a PDF when there's no PDF on your clipboard or in your downloads.
+## Clipboard and capture
 
-## Clipboard
+Images and files you copied appear at the top when the picker opens. While it is open, press <kbd>Ctrl</kbd>+<kbd>V</kbd> to add more. The newest comes first. On Windows, <kbd>Win</kbd>+<kbd>V</kbd> pastes older items if clipboard history is on.
 
-Take a screenshot (Win+Shift+S), copy an image in any app, or copy files in File Explorer (Ctrl+C), then click the upload button. They're in the left column, ready to attach:
+**Remember images**, in the toolbar menu, keeps clipboard images for your next upload. Up to eight files and 2 MiB are kept, for 30 minutes or until the browser closes.
 
-- A picture appears under a name like `Screenshot 2026-12-10 093015.png`.
-- A copied file keeps its own name.
-- Several copied files show as a small grid. On fields that take several, **Attach all** attaches them in one go.
-- A copied picture is converted for fields that only take a particular format, such as a JPEG-only passport photo.
+**More → Capture area** lets you drag a rectangle over the page. <kbd>Enter</kbd> takes the whole visible page and <kbd>Esc</kbd> cancels. It is offered for fields that accept images.
 
-Sleight reads the clipboard when the panel opens and again each time you come back to it. You can leave the panel open, copy something in another window, and return. Pressing Ctrl+V in the panel works too.
+## Find a file
 
-It works on every page, including pages and embedded frames that block websites from reading the clipboard. The page itself never sees your clipboard: only the file you pick.
+Type a name, or a phrase such as:
 
-## Recent downloads
+- `invoice from yesterday`
+- `images under 2 MB`
+- `type:pdf`
 
-These are your Chrome downloads, filtered by what the field takes:
+**More → Search inside files** also looks at the text of up to 24 files that match the current tab and type filter: text files, and the first four pages of PDFs. The text is forgotten when you close the picker or clear the **File text included** chip.
 
-- a photo field shows only images;
-- a PDF field shows only PDFs;
-- a field that takes any file shows everything.
+If your browser can recognise text in images, that appears as a separate choice for each search.
 
-Files that were moved or deleted are marked **Missing**. A download that finishes while the panel is open joins the list.
+## Check and compare
 
-## Several files
+Press <kbd>Space</kbd> on a file for **Quick Look**. <kbd>←</kbd> and <kbd>→</kbd> change the file, <kbd>Page Up</kbd> and <kbd>Page Down</kbd> change the PDF page, <kbd>+</kbd> and <kbd>-</kbd> zoom, and <kbd>0</kbd> fits the preview.
 
-On fields that take more than one file, select tiles in any of these ways:
+**More → Review similar files** shows numbered copies next to each other. **Check for exact matches** compares files of the same size. Nothing is deleted or attached.
 
-- Ctrl+click them.
-- Click the circle that appears when you point at a tile.
-- Press Space.
+## Prepare copies
 
-Then click **Attach**. Once one file is selected, every tile shows its circle, and a plain click adds to the selection.
+Select files and choose **Prepare**. You can:
 
-## Crop
+- rename a batch (`Trip-01`, `Trip-02` and so on);
+- resize photos, or convert them to PNG, JPEG or WebP;
+- set a maximum size in KB (1 KB is 1,000 bytes);
+- remove embedded metadata, including GPS.
 
-Use **Crop** under the clipboard image, or the crop button on a picture's tile.
+Choose **Preview changes** to compare each copy with its original, then **Use copies**. The originals stay as they are. Converting an image can reduce detail and flatten an animation. JPEG puts white behind transparent areas.
 
-- Drag the frame or its handles, or type X, Y, W and H.
-- Arrow keys move the frame, Alt+arrows resize it, and Shift steps 10 px.
-- **Attach crop** puts the crop in the field.
-- **Save image…** saves it to your downloads.
+For a single image, **Edit** has crop, pen, solid redaction, rotation and size controls. Check redacted areas in the result before you attach it.
 
-The original is not changed.
+## Pins, collections and folders
 
-## Capture area
+- **Pin a copy** from a file's menu to keep it in the **Pinned** tab.
+- **More → Workspace & collections** groups pins, saves a layout for the site, and can put files you use often first. That ranking is off by default, and turning it off deletes its counts.
+- **Folders** shows up to four folders that you connect in Settings. Sleight can read them but not change them.
 
-In the toolbar menu, choose **Capture area**, then drag over part of the page. Enter captures the whole view and Escape cancels.
+## Skip or turn off Sleight
 
-The capture waits in Sleight's panel, in any tab, until it is used or discarded. You can give **Capture an area of this page** a keyboard shortcut at `chrome://extensions/shortcuts`.
-
-## Turn Sleight off for a site
-
-Use the switch in the toolbar menu, or the **⋯** button in the panel and then **Don't open Sleight on <site>**. That site then gets the normal file dialog, including upload widgets from other sites embedded in it. The settings page lists these sites, each with a **Turn on** button.
+- **Browse PC** closes Sleight and opens the system dialog.
+- Hold <kbd>Shift</kbd> while you click an upload button to skip Sleight once.
+- Use the switch in the toolbar menu to turn Sleight off for a site. Settings lists these sites.
 
 ## Keyboard
 
-| Key | In the panel |
+| Key | In the picker |
 |---|---|
-| Arrow keys | Move through the tiles |
-| Enter | Attach the focused file |
-| Space | Select or deselect (fields that take several) |
-| Tab / Shift+Tab | Move between the parts of the panel |
-| Ctrl+V | Read the clipboard again |
-| Escape | Close the panel and return focus to the page |
+| Arrow keys, <kbd>Home</kbd>, <kbd>End</kbd> | Move between files |
+| <kbd>Enter</kbd> | Choose the focused file |
+| <kbd>Space</kbd> | Quick Look |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Attach the selection |
+| <kbd>Ctrl</kbd>+<kbd>V</kbd> | Add what you copied |
+| <kbd>/</kbd> | Jump to search |
+| <kbd>Esc</kbd> | Clear the search or close |
 
-When the panel opens, focus is on the clipboard (or the newest download).
+You can give **Capture an area of this page** a shortcut at `chrome://extensions/shortcuts`.

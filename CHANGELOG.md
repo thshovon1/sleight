@@ -1,6 +1,52 @@
 # Changelog
 
-All notable changes to Sleight are listed here. Versions before 1.4.1 were released before this repository's history begins. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+All notable changes to Sleight are listed here. The source of 1.0.0 to 1.4.0 isn't in this repository's history. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [3.0.0] - 2026-12-17
+
+### Added
+
+- **Adaptive layout.** Photo fields open a gallery and document fields open a list. You can save a layout for each site.
+- **Quick Look.** Press Space to preview a file, use the arrow keys to move on, and zoom into images and PDF pages. PDFs and videos have thumbnails.
+- **Search by phrase**, such as `photos under 2 MB` or `invoice from yesterday`. **Search inside files** reads text files and PDFs on your computer when you ask for it.
+- **Review similar files** side by side and check for exact matches.
+- **Prepare** renames a batch, resizes and converts images, limits their size and removes metadata. You compare the results before you use them.
+- **Workspace** groups pins into collections. Ranking files by use is optional and off by default.
+
+### Changed
+
+- Pasting an image or typing a search reuses the cards already on screen. Long lists load only the rows you can see.
+- The permissions are the same as in 2.1.0.
+
+## [2.1.0] - 2026-12-14
+
+### Added
+
+- Paste several images one after another. The newest comes first, and earlier ones stay in the picker.
+- **Remember images** in the toolbar keeps clipboard images for the next upload, for up to 30 minutes.
+- **Capture area** is in the picker's More menu.
+
+### Changed
+
+- New S mark in the toolbar, the settings and the picker.
+
+## [2.0.0] - 2026-12-14
+
+A rewrite. Sleight now runs straight from the `sleight/` folder as plain JavaScript, with no build step.
+
+### Added
+
+- A wider picker with **Recent**, **Pinned** and **Folders** tabs, search, type filters, and gallery and list views.
+- **Pins** keep a copy of a file you use often. **Folders** connects up to four read-only folders.
+- **Previews** for images, PDFs, text and video inside the picker.
+- **Image editor**: crop, resize, rotate, pen, solid redaction, PNG, JPEG or WebP output, and a size limit. It works on a copy.
+- **Selection tray**: reorder or remove files before you attach them, with a warning for exact duplicates.
+- Optional clipboard history for files you save, kept for up to 30 minutes.
+
+### Changed
+
+- Embedded fields from another site ask you to confirm the destination.
+- The permissions are the same as in 1.4.1.
 
 ## [1.4.1] - 2026-12-10
 
@@ -83,4 +129,7 @@ All notable changes to Sleight are listed here. Versions before 1.4.1 were relea
 
 - First release, as Framepick: a panel in place of the file dialog, with the clipboard image, recent downloads filtered by the field's `accept` rule, crop, and **Capture area**.
 
-[1.4.1]: ../../releases/tag/v1.4.1
+[2.0.0]: https://github.com/thshovon1/sleight/compare/v1.4.1...v2.0.0
+[2.1.0]: https://github.com/thshovon1/sleight/compare/v2.0.0...v2.1.0
+[3.0.0]: https://github.com/thshovon1/sleight/compare/v2.1.0...v3.0.0
+[1.4.1]: https://github.com/thshovon1/sleight/releases/tag/v1.4.1

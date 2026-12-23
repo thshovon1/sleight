@@ -1,0 +1,13 @@
+.sheet.similar {width:min(456px,calc(100vw - 24px));padding:12px}
+.similar[open] {display:flex;flex-direction:column}
+.similar > .btn {align-self:flex-start;margin:0 8px 8px}
+.similar-results {overflow:auto;overscroll-behavior:contain;padding:0 4px 4px}
+.similar-results h3 {margin:12px 5px 4px;font-size:12px;font-weight:600;color:var(--muted)}
+.similar-exact h3 {color:var(--success)}
+.similar-file {display:flex;align-items:center;gap:12px;width:100%;padding:8px;border-radius:8px;text-align:left}
+.similar-file:enabled:hover {background:var(--surface)}
+.similar-file span {flex:1;min-width:0}
+.similar-file bdi,.similar-file small {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.similar-file bdi {font-weight:550;font-size:13.5px}
+.similar-file small {margin-top:3px;color:var(--muted);font-size:12px}
+.similar-file strong {color:var(--ink);font-weight:550;font-size:13px}
