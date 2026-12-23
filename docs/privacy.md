@@ -1,37 +1,39 @@
 # Privacy and permissions
 
-**Sleight makes no network requests of its own.** It has no servers, no analytics, no remote fonts and no remote code. Its pages forbid everything else with a strict content security policy (`default-src 'self'`). Everything it reads stays in your browser, and a site receives only the file you pick.
+**Sleight has no server, no account, no analytics and no remote code.** Its pages run under a content security policy that limits connections to the extension itself and to local files. Everything it reads stays in your browser.
 
 ## What a website can see
 
-The panel runs in an extension frame, a page of Sleight's own origin placed over the site. The site cannot read into it, so it can't see your clipboard, your downloads list or the previews. When you pick a file, that one file is handed to the site's file field, exactly as if you had chosen it in the system dialog. If you close the panel, the site hears that the pick was cancelled.
+A site receives the files you attach, as if you had chosen them in the system dialog. The picker runs in an extension frame that the site can't look into, so your clipboard, downloads, folders and search text stay hidden. If you close the picker, the site only learns that the choice was cancelled.
+
+If an upload field belongs to a different site than the page around it, Sleight asks you to confirm where the files are going.
 
 ## Permissions
 
 | Permission | Why Sleight needs it |
 |---|---|
-| Site access: all sites (`<all_urls>`) | Notice upload-button clicks on every website, so the panel can open without any setup. This includes a small script in the page itself that passes on file pickers a site opens from script. It also lets Sleight read the downloaded file you attach (`file://`). |
-| `downloads` | List your recent downloads, and save crops and clipboard images to your downloads when you click **Save**. |
-| `clipboardRead` | Show what's on your clipboard while the panel is open: when it opens, each time you come back to it, and when you press Ctrl+V in it. Never while the panel is closed. |
-| `scripting` | Start Sleight in tabs that were already open when you installed it, and show the **Capture area** overlay. |
-| `storage` | Remember the sites where you turned Sleight off, and keep a pending capture until it is used. |
+| All websites (`<all_urls>`) | Notice upload buttons on any site, capture part of a page when you ask, and read a download from disk when you choose it |
+| `downloads` | List this browser's recent downloads |
+| `clipboardRead` | Show your clipboard when the picker opens, when you come back to it, and when you paste. Nothing watches the clipboard while the picker is closed |
+| `scripting` | Start in tabs that were already open, and show the capture overlay |
+| `storage` | Keep your settings, and hold a capture until you use it |
 
-## What Sleight keeps on your computer
+**Allow access to file URLs** is a separate switch in the browser. It lets Sleight preview and attach your recent downloads.
 
-| What | Where | For how long |
-|---|---|---|
-| Sites you turned Sleight off for | `chrome.storage.local` | Until you turn them back on, or remove Sleight |
-| A pending **Capture area** picture | `chrome.storage.session` (memory) | Until it is used or discarded, or the browser closes |
-| Small previews of downloaded pictures, about 10 KB each, at most 800 | Sleight's own IndexedDB | Until the download leaves Chrome's list, you click **Clear previews**, or you remove Sleight |
+## What is kept on your computer
 
-Previews are never kept for incognito downloads. A download you remove from Chrome's download list, or clear with **Clear browsing data**, takes its preview with it. **Clear previews** on the settings page removes them all.
+| What | How long |
+|---|---|
+| Settings, sites you turned off, saved layouts and image settings | Until you change them or remove Sleight |
+| Pins: copies of files you pinned, up to 32 files and 128 MiB in total | Until you unpin them |
+| Connected folders: read-only access to up to four folders | Until you disconnect them |
+| Saved clipboard files, **only if you turn this on**, up to eight files and 2 MiB | 30 minutes, or until the browser closes |
+| Thumbnails of downloaded images | Until you clear them in Settings. You can turn the cache off |
+| Usage counts for ranking, **only for sites where you turn it on** | Until you turn it off. They hold no paths or clipboard contents |
+| A captured area | Until it is used, discarded, or the browser closes |
 
-The clipboard is never stored. It is read while the panel is open and dropped when the panel closes.
+Text found by **Search inside files** stays in memory and is dropped when the picker closes.
 
-## Allow access to file URLs
+In private windows, Sleight skips pins, folders, saved clipboard files, site layouts and the thumbnail cache.
 
-Chrome turns this on by default for extensions loaded with **Load unpacked**. It is what lets Sleight attach files from your downloads. If it is off, the panel says so and offers a button that opens Sleight's card in `chrome://extensions`, where you can switch it back on. The clipboard, copied files included, and **Show all files** keep working either way.
-
-## Reporting a privacy problem
-
-If you find a way for a website to read anything through Sleight beyond the file you picked, please report it privately as described in [SECURITY.md](../SECURITY.md).
+You can disconnect folders and clear pins, thumbnails and saved clipboard files in Settings.

@@ -37,15 +37,15 @@ body:
     attributes:
       label: Sleight version
       description: Shown on Sleight's card in chrome://extensions.
-      placeholder: 1.4.1
+      placeholder: 3.0.0
     validations:
       required: true
   - type: input
     id: chrome
     attributes:
-      label: Chrome version
-      description: From chrome://version.
-      placeholder: "143.0.7499.40"
+      label: Browser version
+      description: From chrome://version or edge://version.
+      placeholder: Chrome 143
     validations:
       required: true
   - type: dropdown

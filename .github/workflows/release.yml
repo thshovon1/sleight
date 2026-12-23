@@ -45,11 +45,7 @@ jobs:
         run: npm test
 
       - name: Package
-        run: |
-          npm run package
-          mkdir -p release
-          find . -maxdepth 1 -name "Sleight-$VERSION.zip" -exec mv {} release/ \;
-          (cd release && sha256sum "Sleight-$VERSION.zip" > "Sleight-$VERSION.zip.sha256")
+        run: npm run package
 
       - name: Attach to the release
         run: gh release upload "$TAG" release/* --clobber

@@ -8,8 +8,8 @@ Security fixes go into the latest release. Please update before reporting.
 
 | Version | Supported |
 |---|---|
-| 1.4.x | Yes |
-| Earlier, including Framepick | No |
+| 3.0.x | Yes |
+| Earlier versions | No |
 
 ## Reporting a vulnerability
 
@@ -17,7 +17,7 @@ Security fixes go into the latest release. Please update before reporting.
 
 Please include:
 
-- the Sleight and Chrome versions, and the operating system;
+- the Sleight and browser versions, and the operating system;
 - what an attacker can do, and what they need, such as a page the user visits or a file the user picks;
 - steps or a minimal test page that shows it.
 

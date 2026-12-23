@@ -4,11 +4,11 @@
 
 ## How it was tested
 
-<!-- Which tests you added or ran, and on which Chrome and OS. For UI changes, add before/after screenshots in light and dark. -->
+<!-- Which tests you added or ran, and on which browser and OS. For UI changes, add before/after screenshots in light and dark. -->
 
-- [ ] `npm test` passes
+- [ ] `npm test` and `npm run smoke` pass
 - [ ] A regression test covers the bug, and fails without the fix
-- [ ] For UI changes: checked `test-results/screens/` in light and dark, and by keyboard
+- [ ] For interface changes: checked in light and dark, and by keyboard
 
 ## Checklist
 

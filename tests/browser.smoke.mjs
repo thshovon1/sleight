@@ -155,6 +155,18 @@ async function checkLongList(page) {
   const first = tile(frame, 'sample-0.txt');
   await first.waitFor();
   assert.ok(await frame.locator('#files .pick').count() < 40, 'offscreen results stayed mounted');
+  // The panel grows to fit a new list, and a key pressed in that moment can lose its place
+  // (docs/known-limitations.md). Wait until the size has been steady for a while.
+  await frame.evaluate(() => new Promise(resolve => {
+    const view = document.getElementById('scroll');
+    let height = view.clientHeight, since = performance.now();
+    const check = now => {
+      if (view.clientHeight !== height) [height, since] = [view.clientHeight, now];
+      if (now - since > 400) resolve();
+      else requestAnimationFrame(check);
+    };
+    requestAnimationFrame(check);
+  }));
   await first.press('End');
   await frame.locator('.pick:focus').filter({hasText:'sample-119.txt'}).waitFor();
   await frame.locator('.pick:focus').press('Home');

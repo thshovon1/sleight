@@ -1,64 +1,179 @@
-# Sleight 3.0.0
+<div align="center">
 
-Sleight is a desktop Chromium extension for choosing documents, photos and clipboard files at an upload field. It runs from the `sleight` folder without an npm install. See `sleight/START-HERE.txt` for installation, updates and keyboard shortcuts. This is an unpacked test release for Chrome and Microsoft Edge.
+<img src="docs/media/banner.webp" alt="Sleight. Your files, right where the upload button is. The picker shows a pasted screenshot and recent photos, with three selected." width="100%">
 
-## What's new
+<br><br>
 
-- **Adaptive picker.** Photo fields open a gallery. Document fields open a list with two-line names and size and date information. Auto follows the field and type filter. A manual view applies to the open picker. Workspace saves an override per receiving hostname. Previously stored Grid or List preferences still work.
-- **Clipboard and tray.** Paste multiple images, select them in order and reorder them in the tray. The count opens the full keyboard-accessible list. The primary action describes the selected file types. Capture remains in More for compatible fields.
-- **Quick Look.** Press Space to preview a focused file, use the arrow keys to switch, and zoom images and PDF pages. Supported PDFs and videos also have first-page and first-frame thumbnails. Files the browser cannot decode keep a type icon.
-- **Search.** Try `invoice from yesterday`, `photos under 2 MB`, `type:png` or `PDF about machine learning`. The normal path searches metadata. More → Search inside files requests a temporary local scan of eligible text and PDF files. Image recognition is a separate choice only where the browser exposes TextDetector. No external AI, downloaded model, login, telemetry or API key is required.
-- **Review similar files.** Look at numbered browser copies together and optionally compare same-size files by SHA-256. Selection stays under user control. No automatic deletion or attachment occurs during review.
-- **Prepare.** Rename a batch and make image copies with measured size limits, scaling, conversion and metadata removal. Review originals and results before applying. The single-image editor retains crop, rotate, pen and opaque redaction tools. Prepare settings are opt-in per receiving origin.
-- **Workspace.** Create named collections of pinned copies. Opt into ranking for one hostname to prioritize frequently used pins and downloads and recently used folders. Turn it off to remove those counts. The order is calculated from local counts and recency.
+[![Download](https://img.shields.io/badge/Download-latest_release-3456db?style=for-the-badge&logo=github&logoColor=white)](https://github.com/thshovon1/sleight/releases/latest)
+[![Version 3.0.0](https://img.shields.io/badge/version-3.0.0-8a6bff?style=for-the-badge)](CHANGELOG.md)
+[![Chrome and Edge 123+](https://img.shields.io/badge/Chrome_and_Edge-123+-20c6d6?style=for-the-badge&logo=googlechrome&logoColor=white)](docs/user-guide.md#install)
+[![MIT License](https://img.shields.io/badge/license-MIT-ff8f7a?style=for-the-badge)](LICENSE)
 
-## Permission and data boundaries
+[![CI](https://github.com/thshovon1/sleight/actions/workflows/ci.yml/badge.svg)](https://github.com/thshovon1/sleight/actions/workflows/ci.yml)
+[![Downloads](https://img.shields.io/github/downloads/thshovon1/sleight/total?style=flat-square&color=3456db)](https://github.com/thshovon1/sleight/releases)
+[![Stars](https://img.shields.io/github/stars/thshovon1/sleight?style=flat-square&color=ff8f7a)](https://github.com/thshovon1/sleight/stargazers)
+[![Last commit](https://img.shields.io/github/last-commit/thshovon1/sleight?style=flat-square&color=8a6bff)](https://github.com/thshovon1/sleight/commits)
 
-The manifest retains the 2.1 permission set. It requests downloads, clipboardRead, storage, scripting and broad host access. It uses the file URL access toggle to open actual browser downloads. Browse PC uses the site's native picker. The user can also disable individual sources or exclude a site.
+**A better file picker for every website, with nothing sent anywhere.**
 
-Only the chooser HTML is public. A single-use session bound to a tab, frame, document and receiving origin is checked before reading picker data. A private message port transfers selected files to the isolated bridge. An embedded cross-origin field adds a destination confirmation. File type, count and field identity are checked again at transfer. A website can begin uploading immediately and applies its own rules.
+[Install](#-install) · [Features](#-features) · [Shortcuts](#%EF%B8%8F-shortcuts) · [Privacy](#-privacy) · [How it works](#-how-it-works) · [User guide](docs/user-guide.md) · [Development](#%EF%B8%8F-development)
 
-Normal file selection preserves the original bytes. Explicit image re-encoding can flatten animation, remove metadata and reduce quality or dimensions. Max KB uses decimal kilobytes. Recognized field size hints are advisory. The extension cannot determine all site limits or verify server acceptance.
+<br>
 
-## Components
+<img src="docs/media/demo.webp" alt="Live demo: Add photos is clicked, Sleight opens, three photos are picked in order and attached to the page." width="92%">
 
-| Code | Responsibility |
-| --- | --- |
-| `bridge/`, `sw.js`, `capture.js` | Field lifecycle, native fallback, authorization, file transfer, region capture and session cleanup |
-| `chooser.js`, `core/` | Session coordination, adaptive layout, clip identity, search, comparison, ordered selection and workspace data |
-| `ui/gallery.js`, `ui/window*.js`, `ui/keyboard.js` | Card reuse, scrolling, keyboard focus and numbered selections |
-| Other `ui/` modules | Accessible dialogs and user actions for editing, search, comparison, preparation and collections |
-| `sources/` | Clipboard, downloads, authorized folders, pins and temporary clipboard history |
-| `media/` | Preview jobs, bundled PDF reader, text extraction, image and video processing and worker cleanup |
-| `shared/`, popup and settings | File rules, local preferences, visual styles, toolbar controls and glyphs |
+<sub>Recorded with the real extension on a made-up website.</sub>
 
-## Limits and storage
+</div>
 
-| Area | Current limits |
-| --- | --- |
-| Recent | Up to 400 completed browser downloads. Larger result sets mount visible rows and one row of overscan on either side. A 40-item fallback supports environments without layout measurements. |
-| Thumbnails | At most two concurrent jobs, one heavy PDF or video at a time. Memory holds 48 previews, reduced to 16 and one job on constrained devices. Optional persistent cache for regular downloaded images only, capped at 384 entries on writes. |
-| Clipboard | The current batch can include 100 files. Earlier images fill spare slots within an eight-item, 64 MiB open-picker budget. The first 16 files share a 32 MiB image identity budget. The selection is independent. |
-| Saved clips | Automatic and manual history are separately opt-in, sharing eight files and 2 MiB. Entries expire after 30 minutes or session end. They are purged on history access, with a timer while open. |
-| Pins and folders | Up to 32 snapshots, 32 MiB each and 128 MiB combined. Four read-only folders, each limited to 150 direct files from the first 450 entries scanned. No recursion. |
-| Search and comparison | Each explicit scan considers up to 24 eligible files, 8 MiB per file and 48 MiB total. Search keeps up to 32,768 characters per excerpt and 48 excerpts in the open picker. Text search reads up to four PDF pages. Optional recognition tries the first page when no text is found. |
-| Attachment | The selected-file duplicate warning checks same-size files up to 32 MiB each. The normal file size ceiling is 1 GiB. Browse PC is available for larger files. |
-| Media | PDF and text preview up to 32 MiB, showing the first 128 KiB of text. Image input up to 40 MiB. Preparation limits images to 24 megapixels and 16,384 pixels per side. |
-| Workspace | Up to 16 collections, 64 site profiles and 48 opaque usage identifiers per opted-in host. No paths or clipboard data in ranking. Private pickers skip saved sources, site profiles, remembered preparation options and disk thumbnail caching. |
+<br>
 
-## Development
+You take a screenshot or download an invoice, and a minute later a website asks you to upload it. The system dialog opens in some folder you didn't want.
 
-Use Node 24 for the offline tests and Python 3 for packaging. Optional test dependency `@napi-rs/canvas` 0.1.100 enables real pixel checks. Playwright 1.62.1 with an extension-capable Chromium binary enables the separate smoke suite. The tests install no dependencies. The extension itself uses none of these development tools at runtime.
+**Sleight opens beside the upload button instead.** Your clipboard, recent downloads, pinned files and connected folders are already there, filtered to what the field accepts.
 
-Run from the developer ZIP's extracted directory.
+## ✨ Features
 
-    node --test tests/*.test.mjs
-    node tools/benchmark.mjs
-    node tests/browser.smoke.mjs sleight
-    python3 tools/package.py
+<table>
+<tr>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/gallery-dark.webp"><img src="docs/media/gallery-light.webp" alt="A gallery of recent photos with three selected in order and an Attach 3 photos button"></picture>
+<h3>🖼️ A gallery for photos</h3>
+Photo fields open as a gallery. Pick files in the order you want and rearrange them in the tray before you attach.
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/list-dark.webp"><img src="docs/media/list-light.webp" alt="A list of recent documents with thumbnails, sizes and dates"></picture>
+<h3>📄 A list for documents</h3>
+Document fields open as a list with sizes and dates. PDFs show their first page. You can save a layout for each site.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/search-dark.webp"><img src="docs/media/search-light.webp" alt="Searching for coast path finds a PDF and a text file by their contents"></picture>
+<h3>🔎 Search the way you think</h3>
+Try <code>photos under 2 MB</code> or <code>invoice from yesterday</code>. <b>Search inside files</b> finds words in PDFs and text files, on your computer.
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/quicklook-dark.webp"><img src="docs/media/quicklook-light.webp" alt="Quick Look showing a PDF page with a bar chart"></picture>
+<h3>👁️ Quick Look</h3>
+Press <kbd>Space</kbd> to check a file before you send it. Move through files with the arrow keys and zoom into images and PDF pages.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/prepare-dark.webp"><img src="docs/media/prepare-light.webp" alt="A photo compared before and after: 101 KB becomes 34.7 KB as WebP"></picture>
+<h3>🪄 Prepare a batch</h3>
+Rename, resize, convert and shrink several photos at once, or remove their location data. Compare each result with the original before you use it.
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/edit-dark.webp"><img src="docs/media/edit-light.webp" alt="The image editor with crop, pen and redact tools on a screenshot"></picture>
+<h3>✂️ Crop, draw and redact</h3>
+Cut a screenshot down to what matters, mark it up, or cover private details with a solid block. Your original file never changes.
+</td>
+</tr>
+</table>
 
-On Windows shells without glob expansion use Node's built-in test discovery with `node --test`. Set `CHROMIUM_PATH` to a compatible browser executable if necessary. Set `HEADED=1` to display the browser. The smoke suite uses an isolated temporary profile, generated files and an in-memory form. HTTP requests outside that fixture are blocked in the suite.
+**And also**
 
-Run `node tools/match.mjs` after changing shared file type rules. It regenerates the classic content script matcher. Run `node tools/icons.cjs` with the canvas dependency to export the S monogram. The optional `node tools/shared.cjs` regenerates the glyph subset with Lucide 1.8.0 installed. PDF.js 5.6.205 and its worker ship locally. Third-party licenses are in `sleight/vendor`.
+- **Clipboard strip.** Paste several images one after another and pick from all of them. Files you copied in a file manager work too.
+- **Capture area.** Drag over part of the page and attach the picture.
+- **Pins and collections.** Keep copies of files you use often, such as a CV or a logo, in named groups.
+- **Connected folders.** Add up to four folders that Sleight can read but never change.
+- **Similar files.** Compare versions side by side and check whether two files are identical.
+- **Your call.** **Browse PC** opens the normal dialog, holding <kbd>Shift</kbd> skips Sleight, and any site can be turned off.
 
-See REVIEW.md for the test scope, benchmark and pending browser checks.
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/settings-dark.webp"><img src="docs/media/settings-light.webp" alt="Sleight's settings page with theme, file layout and motion options" width="100%"></picture>
+
+## 📦 Install
+
+Sleight needs desktop Chrome or Edge 123 or later. It isn't in a web store yet, so you load it yourself.
+
+1. Download **`Sleight-3.0.0.zip`** from the [latest release](https://github.com/thshovon1/sleight/releases/latest) and extract it to a folder you'll keep.
+2. Open `chrome://extensions` or `edge://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the folder that contains `manifest.json`.
+4. To attach recent downloads, open Sleight's **Details** and check that **Allow access to file URLs** is on.
+5. Refresh the tabs you already had open.
+
+**Updating?** Replace the files in the same folder, press **Reload** on Sleight's card, then refresh your tabs. Keeping the folder keeps your settings and pins. The [user guide](docs/user-guide.md#update) has the details.
+
+## ⌨️ Shortcuts
+
+| Keys | In the picker |
+|---|---|
+| Arrow keys | Move between files |
+| <kbd>Enter</kbd> | Choose the focused file |
+| <kbd>Space</kbd> | Quick Look |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Attach the selected files |
+| <kbd>Ctrl</kbd>+<kbd>V</kbd> | Add what you copied |
+| <kbd>/</kbd> | Jump to search |
+| <kbd>Esc</kbd> | Clear the search or close |
+| <kbd>Shift</kbd>+click on an upload button | Open the system dialog instead |
+
+## 🔒 Privacy
+
+Sleight has **no server, no account and no analytics**. Files are read, searched and converted on your computer. A website receives only the files you attach, and it can't look into the picker.
+
+| Permission | Used for |
+|---|---|
+| All websites | Noticing upload buttons, and capturing part of the page when you ask |
+| `downloads` | Listing your recent downloads |
+| `clipboardRead` | Showing your clipboard while the picker is open |
+| `scripting` | Starting in open tabs, and the capture overlay |
+| `storage` | Your settings, and a capture that is waiting to be used |
+
+[docs/privacy.md](docs/privacy.md) lists what is kept and for how long.
+
+## 🧭 How it works
+
+```mermaid
+sequenceDiagram
+    actor You
+    participant Site as Website
+    participant Bridge as Sleight's bridge
+    participant Picker as Sleight's picker
+    You->>Site: Click an upload button
+    Site->>Bridge: The click reaches a file field
+    Bridge->>Picker: Open with a single-use session
+    Note over Picker: Clipboard, downloads, pins and folders<br/>stay on this side
+    You->>Picker: Pick, preview, prepare
+    Picker->>Bridge: Only the chosen files, over a private port
+    Bridge->>Site: Fill the field as the browser would
+```
+
+More in [docs/architecture.md](docs/architecture.md).
+
+## 🛠️ Development
+
+Sleight is plain JavaScript with no build step. Load the [`sleight/`](sleight) folder as it is. The tests need Node 24, and packaging needs Python 3.
+
+```bash
+npm ci                            # test tools only, the extension has no npm dependencies
+npm test                          # 188 offline tests
+npx playwright install chromium   # once
+npm run smoke                     # the browser suite, in Chromium
+npm run package                   # release/Sleight-<version>.zip and its SHA-256
+```
+
+| Folder | What's inside |
+|---|---|
+| [`sleight/`](sleight) | The extension, exactly as it ships |
+| [`tests/`](tests) | Offline tests and the browser suite |
+| [`tools/`](tools) | Packaging, release notes, icons and a benchmark |
+| [`docs/`](docs) | [User guide](docs/user-guide.md), [privacy](docs/privacy.md), [architecture](docs/architecture.md), [testing](docs/testing.md) |
+
+The automated tests run on Linux with a made-up page. Windows, Edge and live websites still need the [checks by hand](docs/testing.md#checks-by-hand), so try new versions with files that don't matter first. [Known limitations](docs/known-limitations.md) are listed too.
+
+Bug reports and ideas are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), and report security problems privately as described in [SECURITY.md](SECURITY.md).
+
+## 🙏 Credits
+
+[PDF.js](https://github.com/mozilla/pdf.js) (Apache-2.0) shows PDFs and [Lucide](https://github.com/lucide-icons/lucide) (ISC) provides the icons. Both ship inside the extension, with their licenses in [`sleight/vendor`](sleight/vendor).
+
+Sleight is released under the [MIT License](LICENSE).
+
+<div align="center">
+<br>
+<a href="https://github.com/thshovon1/sleight/stargazers"><img src="https://img.shields.io/badge/Like_it%3F-Leave_a_star-3456db?style=for-the-badge&logo=github&logoColor=white" alt="Leave a star"></a>
+<br><br>
+<sub>Made by <a href="https://github.com/thshovon1">thshovon1</a></sub>
+</div>

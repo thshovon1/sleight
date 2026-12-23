@@ -1,4 +1,7 @@
-"""Make a repeatable unpacked extension ZIP using the Python standard library."""
+"""Write release/Sleight-<version>.zip and its SHA-256, using only the Python standard library.
+
+Timestamps and order are fixed, so the same files and zlib version give the same bytes.
+"""
 import hashlib
 import json
 import zipfile
@@ -23,13 +26,14 @@ def archive(target, files, base):
             out.writestr(info, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
     with zipfile.ZipFile(target) as check:
         assert check.testzip() is None
-        assert "manifest.json" in check.namelist() or "sleight/manifest.json" in check.namelist()
+        assert "manifest.json" in check.namelist()
     print(target.name, target.stat().st_size, hashlib.sha256(target.read_bytes()).hexdigest())
 
 
 if __name__ == "__main__":
-    archive(ROOT / f"Sleight-{VERSION}.zip", APP.rglob("*"), APP)
-    work = [ROOT / "README.md", ROOT / "REVIEW.md"]
-    for directory in ["sleight", "tests", "tools"]:
-        work.extend((ROOT / directory).rglob("*"))
-    archive(ROOT / f"Sleight-{VERSION}-Developer.zip", work, ROOT)
+    out = ROOT / "release"
+    out.mkdir(exist_ok=True)
+    target = out / f"Sleight-{VERSION}.zip"
+    archive(target, APP.rglob("*"), APP)
+    digest = hashlib.sha256(target.read_bytes()).hexdigest()
+    (out / f"{target.name}.sha256").write_text(f"{digest}  {target.name}\n")

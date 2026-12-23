@@ -1,6 +1,6 @@
 # Sleight 3.0.0 release review
 
-**Status** — Unpacked test build. The 2.1.0 archives remain available for rollback. No store submission or public deployment was performed.
+**Status.** Unpacked build, published on GitHub. The 2.1.0 release remains available for rollback. No store submission was made.
 
 ## Verification
 
@@ -8,7 +8,7 @@ All 188 offline Node tests passed with zero skipped, including the optional canv
 
 The suite renders synthetic PDF pages with the bundled reader, extracts embedded text and checks encoded image pixels and bytes. Browser-provided image recognition is simulated. Tests exercise consent and the unavailable path. A real recognition engine was not tested.
 
-The provided Playwright smoke suite could not launch in the build environment. Playwright's Chromium binary was absent and the system chromium launcher pointed to a missing executable. Native file dialogs, layout, browser focus and real website compatibility require live validation.
+The Playwright smoke suite could not launch in the original build environment. On 24 December 2026 it passed in full with Chrome for Testing 159 on Linux, and it now runs in CI. Windows, Edge and real website compatibility still require live validation.
 
 ## Rendering comparison
 
