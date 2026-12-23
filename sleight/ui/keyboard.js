@@ -1,20 +1,38 @@
 import { byId } from './elements.js';
 
-function moveFocus(key, target) {
+const navigationKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
+
+function clips() {
+  const strip = byId('quick');
+  return strip.hidden ? [] : [...strip.querySelectorAll('.quick-choose')];
+}
+
+function nextFocus(key, target, lastClip) {
   const grid = byId('files');
-  const picks = [...grid.querySelectorAll('.pick')];
+  if (target === byId('query')) {
+    if (key === 'ArrowDown') return clips()[0] ?? grid.querySelector('.pick');
+    return;
+  }
+  const inStrip = target.matches('.quick-choose');
+  if (!inStrip && !target.matches('.pick')) return;
+  if (inStrip && key === 'ArrowUp') return byId('query');
+  if (inStrip && key === 'ArrowDown') return grid.querySelector('.pick') ?? target;
+  const picks = inStrip ? clips() : [...grid.querySelectorAll('.pick')];
   const index = picks.indexOf(target);
-  if (index < 0) return false;
-  const columns = grid.classList.contains('rows') ? 1 :
+  if (index < 0) return;
+  const vertical = key === 'ArrowUp' || key === 'ArrowDown';
+  const columns = !vertical || grid.classList.contains('rows') ? 1 :
     getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+  if (key === 'ArrowUp' && index < columns) {
+    const above = clips();
+    return above.find(pick => pick.dataset.item === lastClip) ?? above[0] ?? byId('query');
+  }
   const next = {
     ArrowLeft: index - 1, ArrowRight: index + 1,
     ArrowUp: index - columns, ArrowDown: index + columns,
     Home: 0, End: picks.length - 1,
   }[key];
-  if (!Number.isInteger(next)) return false;
-  picks[Math.min(picks.length - 1, Math.max(0, next))].focus();
-  return true;
+  return picks[Math.min(picks.length - 1, Math.max(0, next))];
 }
 
 function wrapTab(event) {
@@ -31,6 +49,8 @@ function wrapTab(event) {
 
 export function bindKeys({ close, attach, reset }) {
   const query = byId('query');
+  // Remember only an ID. Refreshing the gallery can replace all its buttons.
+  let lastClip;
   document.addEventListener('keydown', event => {
     if (event.isComposing || event.defaultPrevented || document.querySelector('dialog[open]')) return;
     const { key, target, ctrlKey, metaKey } = event;
@@ -42,15 +62,16 @@ export function bindKeys({ close, attach, reset }) {
     } else if ((ctrlKey || metaKey) && key === 'Enter') {
       event.preventDefault();
       if (!byId('tray').hidden) attach();
-    } else if (target === query && key === 'ArrowDown') {
-      event.preventDefault();
-      document.querySelector('.pick')?.focus();
     } else if (key === '/' && target !== query && !ctrlKey && !metaKey) {
       event.preventDefault();
       query.focus();
       query.select();
-    } else if (target.matches('.pick') && moveFocus(key, target)) {
+    } else if (navigationKeys.has(key) && !event.altKey && !ctrlKey && !metaKey && !event.shiftKey) {
+      const next = nextFocus(key, target, lastClip);
+      if (!next) return;
+      if (key === 'ArrowDown' && target.matches('.quick-choose')) lastClip = target.dataset.item;
       event.preventDefault();
+      next.focus();
     }
   });
 }

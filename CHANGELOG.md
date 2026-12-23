@@ -2,6 +2,18 @@
 
 All notable changes to Sleight are listed here. The source of 1.0.0 to 1.4.0 isn't in this repository's history. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-14
+
+### Added
+
+- Paste several images one after another. The newest comes first, and earlier ones stay in the picker.
+- **Remember images** in the toolbar keeps clipboard images for the next upload, for up to 30 minutes.
+- **Capture area** is in the picker's More menu.
+
+### Changed
+
+- New S mark in the toolbar, the settings and the picker.
+
 ## [2.0.0] - 2026-12-14
 
 A rewrite. Sleight now runs straight from the `sleight/` folder as plain JavaScript, with no build step.
@@ -102,4 +114,5 @@ A rewrite. Sleight now runs straight from the `sleight/` folder as plain JavaScr
 - First release, as Framepick: a panel in place of the file dialog, with the clipboard image, recent downloads filtered by the field's `accept` rule, crop, and **Capture area**.
 
 [2.0.0]: https://github.com/thshovon1/sleight/compare/v1.4.1...v2.0.0
+[2.1.0]: https://github.com/thshovon1/sleight/compare/v2.0.0...v2.1.0
 [1.4.1]: ../../releases/tag/v1.4.1

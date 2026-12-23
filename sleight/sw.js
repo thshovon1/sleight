@@ -139,17 +139,17 @@ async function requireActive(tabId, windowId, url) {
 }
 
 // capture.js resolves its final expression only after the selected pixels have
-// been stored. A popup can close immediately, while a chooser waits for that result.
-async function startCapture(tabId, fromPopup = false) {
+// been stored. Only a shortcut needs its own completion notice.
+async function startCapture(tabId, fromShortcut = false) {
   if (captures.has(tabId)) return { ok: false, error: 'A capture is already open.' };
-  captures.set(tabId, { fromPopup });
+  captures.set(tabId, { fromShortcut });
   try {
     await requireActive(tabId);
     const pending = chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, files: ['capture.js'] })
       .then(([frame]) => frame?.result || failed)
       .catch(() => ({ ok: false, error: 'Sleight could not capture this page.' }))
       .finally(() => captures.delete(tabId));
-    return fromPopup ? success : pending;
+    return fromShortcut ? success : pending;
   } catch {
     captures.delete(tabId);
     return { ok: false, error: 'Return to the original page and try again.' };
@@ -229,12 +229,11 @@ async function handle(message, sender) {
   const popup = !sender.tab && extensionPage(sender, 'popup.html');
   if (popup) {
     if (type === 'fp:popup-state') return popupState(tabId);
-    if (type === 'fp:capture-start') return startCapture(tabId, true);
     if (type === 'fp:discard-capture') return discardCapture(createdAt);
   }
   if (!sameContext(sender.tab)) return failed;
   if (type === 'fp:capture-rect') {
-    const notify = captures.get(sender.tab.id)?.fromPopup;
+    const notify = captures.get(sender.tab.id)?.fromShortcut;
     return { ...await captureArea(message, sender), notify };
   }
   if (type === 'fp:open-settings' && await claimedChooser(sender)) {

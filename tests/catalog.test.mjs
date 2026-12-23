@@ -16,7 +16,7 @@ test('a delayed refresh cannot overwrite newer clipboard contents', async () => 
   globalThis.document = {execCommand: () => false, hasFocus: () => true};
   navigator.clipboard = {read: () => new Promise(resolve => { finish = resolve; })};
   const slow = catalog.refresh('clipboard');
-  catalog.add([file('new.pdf', 'application/pdf')], 'clipboard');
+  catalog.insertClips([{id:'new',name:'new.pdf',type:'application/pdf',source:'clipboard'}]);
   finish([]);
   await slow;
   assert.equal(catalog.view('recent', '', 'all').quick[0].name, 'new.pdf');

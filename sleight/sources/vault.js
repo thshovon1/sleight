@@ -4,6 +4,7 @@ import {folderFiles} from './vault-folders.js';
 import {history, HISTORY_BYTES} from './vault-history.js';
 
 export {addFolder, listFolders, reconnectFolder, removeFolder} from './vault-folders.js';
+export {HISTORY_INDEX, rememberImages, setAutoClips} from './vault-history.js';
 
 const MIB = 1024 * 1024;
 const PIN_BYTES = 32 * MIB;
@@ -74,6 +75,7 @@ export async function saveItem(item, source) {
     name: file.name, type: fileType(file.name, file.type), size: file.size,
     modified: file.lastModified, bytes: new Uint8Array(await file.arrayBuffer()),
   };
+  if (source === 'history' && item.clipKey) snapshot.clipKey = item.clipKey;
   return source === 'pinned' ? savePin(snapshot) : (await history({add: snapshot}))[0];
 }
 

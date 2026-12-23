@@ -55,7 +55,7 @@ export class Session extends EventTarget {
         clearTimeout(timer);
         this.#pending.delete(response);
         if (message.ok || message.cancelled) return resolve(message);
-        const reason = type === 'capture' ? 'Capture was unavailable. Try the toolbar.' :
+        const reason = type === 'capture' ? 'Capture was unavailable. Try pasting a screenshot.' :
           'The page could not accept these files. Try Browse PC.';
         reject(new Error(type === 'capture' && message.error || reason));
       };

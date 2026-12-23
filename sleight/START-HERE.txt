@@ -1,8 +1,8 @@
-Sleight 2.0.0  |  Chrome and Microsoft Edge  |  Unpacked test build
+Sleight 2.1.0  |  Chrome and Microsoft Edge  |  Unpacked test build
 
 INSTALL
 
-1. Extract this ZIP to a permanent folder. Keep the 1.4.1 folder as a backup.
+1. Extract this ZIP to a permanent folder. Keep your previous build as a backup.
 2. Open edge://extensions or chrome://extensions and switch on Developer mode.
 3. Disable the old Sleight extension to avoid two pickers. Select Load unpacked
    and choose the extracted folder containing manifest.json.
@@ -10,8 +10,10 @@ INSTALL
    enable Allow access to file URLs. For other files, use Browse PC.
 5. Refresh your existing tabs. Open Sleight from the toolbar to change settings.
 
-A different unpacked folder can get a different extension ID and separate
-settings. To go back, disable this build and re-enable the original.
+Updating an unpacked copy of 2.0? Back up your old folder, copy this build
+into the same folder and click Reload on the extension card. Then refresh
+your tabs. Loading a different folder may create a separate extension ID
+with its own settings and pins.
 
 QUICK START
 
@@ -24,9 +26,22 @@ Browse PC opens the native picker for that field and exits Sleight.
 To combine PC files with clipboard items or downloads, use the top-right
 menu > Add files from PC instead. You can also drop files into the panel.
 
-Use the file menu or right-click a card to preview, edit or pin a copy.
-Capture temporarily hides the picker. Drag a rectangle, press Enter for
-the visible page or press Escape to cancel. Check the result before using it.
+CLIPBOARD IMAGES
+
+Keep the picker open. Paste each image with Ctrl+V. The newest image appears
+first. On Windows, use Win+V to choose older images one at a time if Windows
+clipboard history was enabled when you copied them. Choose the thumbnails
+you want, then press Attach on a site that supports multiple files.
+
+To reuse images between uploads, click the Sleight toolbar icon and turn on
+Remember images. Sleight can only keep clipboard images it sees in the picker.
+It cannot import earlier Windows clipboard history. The current image can
+still appear after clearing history if it remains on your system clipboard.
+
+Use a thumbnail's menu or right-click to preview, edit or pin a copy.
+To take a screenshot directly from an image-compatible upload field, use
+the top-right menu > Capture area. Drag a rectangle, press Enter for the
+visible page or press Escape to cancel. Check the result before using it.
 
 Search with fragments of the name, a type, today, yesterday or YYYY-MM-DD.
 Use the folder icon to see files from folders connected through Settings.
@@ -50,9 +65,15 @@ acceptance. Browser file restrictions and website rules may differ.
 
 The extension requests site access to detect upload fields and capture the
 active page. Downloads lists recent browser downloads. Clipboard access
-is used in the picker. Pins are stored local copies. Optional history keeps
-only manually saved files in the browser session for up to 30 minutes.
-Use Settings to clear previews, pins or temporary history.
+is used in the open picker. Repeated pastes retain up to eight recent images
+within a 64 MB budget. Multi-file copies can include up to 100 files.
+
+Remember images is off by default. Automatic and manually saved clipboard
+copies share a local limit of 8 files and 2 MB total. They expire after 30
+minutes or at browser session end. Larger images can still be used in the
+open picker. Pins are separate copies that stay until you delete them.
+Use Settings to clear previews, pins or temporary history. Saving clipboard
+history is disabled in private windows.
 
 File previews, clipboard and screenshot behavior depend on your browser.
 If a site uses an unsupported upload control, hold Shift while clicking the

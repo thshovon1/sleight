@@ -7,8 +7,7 @@ body,html,#panel {height:100%;overflow:hidden}
 .header strong {font-size:19px;letter-spacing:-.55px;font-weight:650}
 #destination {margin:0 auto 0 6px;padding-left:13px;border-left:1px solid var(--border);font-size:13px;line-height:20px;color:var(--muted)}
 #destination,.filename,.quick-title,.quick-sub,.detail,.order-title,.sheet-head h2 {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
-#browse,#capture {height:35px;font-size:13.5px;gap:9px}
-#browse {margin-right:4px}
+#browse {height:35px;font-size:13.5px;gap:9px;margin-right:4px}
 .header .icon-btn:last-child svg {width:21px;height:21px}
 .search-bar {padding:13px var(--pad) 0;gap:10px}
 .search {flex:1;min-width:0;background:var(--surface);border-radius:10px;height:38px;border:1px solid var(--line);gap:9px;padding:0 10px;color:var(--muted)}
@@ -17,12 +16,27 @@ body,html,#panel {height:100%;overflow:hidden}
 #query::placeholder {color:var(--subtle)}
 kbd {font:12px system-ui;border:1px solid var(--border);border-radius:5px;padding:0 6px;color:var(--muted)}
 .search:focus-within kbd,.search:has(input:not(:placeholder-shown)) kbd {display:none}
-#capture {height:38px;min-width:114px}
-#quick {margin:13px var(--pad) 0;overflow:auto;display:flex;gap:9px;scroll-snap-type:x proximity;scrollbar-width:thin}
-.quick-row {min-width:100%;scroll-snap-align:start;background:var(--surface);border:1px solid var(--line);border-radius:12px;gap:6px;padding:9px 11px}
-#quick:has(>:nth-child(2)) .quick-row {min-width:min(84%,360px);flex:1}
+#quick {margin:12px var(--pad) 0}
+.quick-row,.clip-row {background:var(--surface);border:1px solid var(--line);border-radius:12px;gap:6px;padding:9px 11px}
+.clip-row {display:flex;align-items:center;gap:12px;padding:6px 8px 6px 13px}
+.clip-label {flex:none}
+.clip-label strong {font-size:13.5px;display:flex;gap:7px;align-items:center;font-weight:620}
+.clip-label strong span {font-size:12px;color:var(--ink);font-variant-numeric:tabular-nums}
+.clip-label small,.paste-hint {font-size:12px;color:var(--muted);font-weight:400}
+.paste-hint {margin-left:10px}
+.clip-strip {display:flex;align-items:center;gap:7px;min-width:0;flex:1;overflow-x:auto;overscroll-behavior:contain;padding:4px}
+.clip {flex:0 1 88px;min-width:52px;position:relative}
+.clip .quick-choose {width:100%;position:relative}
+.clip .quick-choose .visual {width:100%;height:52px;background:var(--bg);border-radius:8px}
+.clip .quick-choose[aria-pressed=true] .visual {box-shadow:0 0 0 2px var(--accent)}
+.clip .quick-choose[aria-pressed=false]:hover .visual {box-shadow:0 0 0 1px var(--subtle)}
+.clip .check {top:3px;left:3px;width:18px;height:18px}
+.clip .actions {top:3px;right:3px}
+.clip:hover .actions,.clip:focus-within .actions {opacity:1;pointer-events:auto}
+.clip .actions .icon-btn {width:24px;height:24px;border-radius:6px}
+.clip-source {position:absolute;left:3px;bottom:3px;padding:3px;background:var(--bg);border-radius:5px;display:grid}
 .quick-choose {min-width:0;flex:1;gap:13px;text-align:left;border-radius:7px}
-.quick-choose > span:nth-child(2) {min-width:0;flex:1}
+.quick-row .quick-choose > span:nth-child(2) {min-width:0;flex:1}
 .quick-choose .visual {width:87px;height:53px;flex:none;border-radius:7px}
 .quick-choose .visual img {object-fit:contain}
 .quick-title,.quick-sub,.detail,.filename,.order-title {display:block}
@@ -136,7 +150,7 @@ kbd {font:12px system-ui;border:1px solid var(--border);border-radius:5px;paddin
   .header strong,#stack,#attach i,.views:before,.quick-actions .btn span {display:none}
   .header {height:48px;padding-left:10px;padding-right:6px}
   #destination {border:none;margin-left:1px;padding-left:0;font-size:12px}
-  #browse,#capture {min-width:auto;padding:0 9px;font-size:12.5px;gap:6px}
+  #browse {min-width:auto;padding:0 9px;font-size:12.5px;gap:6px}
   #browse {margin:0}
   .search-bar {padding-top:9px;gap:7px}
   #quick {margin-top:9px}
@@ -156,7 +170,7 @@ kbd {font:12px system-ui;border:1px solid var(--border);border-radius:5px;paddin
   .header {height:43px}
   .tools {height:36px;margin-top:3px}
   .search-bar {padding-top:6px}
-  #capture,.search {height:31px}
+  .search {height:31px}
   #quick {margin-top:5px}
   .quick-row {padding:2px 6px}
   .quick-choose .visual {height:32px;width:52px}
@@ -175,9 +189,14 @@ kbd {font:12px system-ui;border:1px solid var(--border);border-radius:5px;paddin
 #files[aria-busy=true] {opacity:.72}
 #panel.drag {box-shadow:inset 0 0 0 3px var(--accent)}
 #panel.drag #scroll {background:var(--soft)}
-#quick:has(>:nth-child(2)) .quick-choose .visual {width:55px;height:42px}
-#quick:has(>:nth-child(2)) .quick-actions .btn {padding:0 5px}
 @media(max-width:480px) {
-  #quick:has(>:nth-child(2)) .quick-actions .btn span {display:none}
-  .quick-row:has(.quick-sub) {min-width:calc(100% - 14px)}
+  .paste-hint,.clip-label small {display:none}
+  .clip-label strong {font-size:12px;display:grid;gap:0;text-align:center}
+  .clip-row {gap:6px;padding:5px 6px 5px 9px}
+  .clip .quick-choose .visual {height:43px}
+}
+@media(max-height:420px) {
+  .clip-row {padding:1px 7px}
+  .clip .quick-choose .visual {height:34px}
+  .clip-label small {display:none}
 }

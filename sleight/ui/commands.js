@@ -11,6 +11,7 @@ export async function showOptions(app) {
     field.accept || 'All types',
   ].join(' · '), [
     ['import', 'plus', 'Add files from PC'],
+    app.catalog.output && ['capture', 'capture', 'Capture area'],
     ['refresh', 'refresh', 'Refresh files and clipboard'],
     ['keys', 'keyboard', 'Keyboard shortcuts'],
     ['settings', 'settings', 'Sleight settings'],
@@ -18,12 +19,14 @@ export async function showOptions(app) {
   ]);
   switch (action) {
     case 'import': app.import(); break;
+    case 'capture': return app.capture();
     case 'refresh': app.refresh(); break;
     case 'settings': await app.settings(); break;
     case 'disable': await setSite(field.site, true); break;
     case 'keys':
       await menu('Keyboard shortcuts', 'Hold Shift when clicking an upload button to open the system file picker.', [
         ['search', 'search', '/   Search by name, type or date'],
+        ['paste', 'clipboard', 'Ctrl + V   Add another clipboard image'],
         ['preview', 'eye', 'Space   Preview focused file'],
         ['enter', 'check', 'Enter   Choose focused file'],
         ['attach', 'enter', 'Ctrl + Enter   Attach selection'],
@@ -68,7 +71,8 @@ export async function showItemOptions(app, item) {
       if (pinned && !await confirmAction('Remove pinned copy?', 'This deletes the copy kept by Sleight. The original remains in its folder.', 'Remove copy')) return;
       await removeSaved(item.id);
       app.selection.remove(item.id);
-      await app.catalog.refresh(item.source);
+      if (history) await app.clips.refreshHistory();
+      else await app.catalog.refresh(item.source);
       break;
     case 'discard': {
       const result = await chrome.runtime.sendMessage({type: 'fp:discard-capture', createdAt: item.createdAt});
@@ -111,7 +115,8 @@ export async function inspect(app, item, edit) {
     if (!edited) return;
     const usedCapture = item.source === 'capture' ? item.createdAt : item.captureTime;
     const [copy] = app.catalog.add([edited], 'edit', usedCapture);
-    if (app.selection.has(item.id)) app.selection.replace(item.id, copy);
+    const original = app.catalog.choice(item).id;
+    if (app.selection.has(original)) app.selection.replace(original, copy);
     else app.selection.toggle(copy);
     app.go('recent');
     notify('Edited copy selected. The original is unchanged.');

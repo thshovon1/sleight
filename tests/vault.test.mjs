@@ -2,6 +2,7 @@ import test, {beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {
   saveItem, removeSaved, listSaved, clearSaved,
+  HISTORY_INDEX, rememberImages, setAutoClips,
   addFolder, listFolders, reconnectFolder, removeFolder,
 } from '../sleight/sources/vault.js';
 
@@ -40,7 +41,7 @@ beforeEach(() => {
   globalThis.chrome = {
     extension: {inIncognitoContext: false},
     storage: {
-      local: {get: async () => ({...prefs})},
+      local: {get: async () => ({...prefs}), set: async values => Object.assign(prefs, values)},
       session: {
         get: async keys => structuredClone(Object.fromEntries([keys].flat().map(k => [k, session[k]]))),
         set: async data => Object.assign(session, structuredClone(data)),
@@ -56,6 +57,115 @@ function item(id, data = id) {
   const file = new File([data], id + '.txt', {type: 'text/plain', lastModified: 10});
   return {id, source: 'clipboard', size: file.size, load: async () => file};
 }
+
+function image(id, data = id) {
+  const file = new File([data], id + '.png', {type:'image/png', lastModified: 101});
+  return {id, source:'clipboard', clipKey:'digest:' + id, size:file.size, type:file.type, load:async () => file};
+}
+
+test('automatic history is independent of manual consent and disabled in private windows', async () => {
+  const input = image('a');
+  let reads = 0;
+  input.load = () => { reads++; };
+  assert.deepEqual(await rememberImages([input]), {skipped:0});
+  assert.deepEqual(session, {});
+  await setAutoClips(true);
+  assert.equal(prefs.autoClips, true);
+  chrome.extension.inIncognitoContext = true;
+  chrome.storage = null;
+  assert.deepEqual(await rememberImages([input]), {skipped:0});
+  await assert.rejects(setAutoClips(false), /private/);
+  assert.equal(reads, 0);
+});
+
+test('automatic saves preserve byte content and order and skip duplicate reads without extending expiry', async t => {
+  prefs = {autoClips:true};
+  const a = image('one', new Uint8Array([0,1,127,255]));
+  const b = image('two');
+  const set = t.mock.method(chrome.storage.session, 'set');
+  const load = t.mock.method(a, 'load');
+  assert.deepEqual(await rememberImages([a, b, a]), {skipped:0});
+  const [first, second] = await listSaved('history');
+  assert.deepEqual([first.clipKey, second.clipKey], [a.clipKey, b.clipKey]);
+  assert.equal(first.automatic, true);
+  assert.equal(session[HISTORY_INDEX].entries.length, 2);
+  const restored = await first.load();
+  assert.equal(restored.lastModified, 101);
+  assert.deepEqual([...new Uint8Array(await restored.arrayBuffer())], [0,1,127,255]);
+  t.mock.method(Date, 'now', () => first.time + 29 * 60_000);
+  await rememberImages([{...a, id:'different-read'}]);
+  assert.equal(load.mock.callCount(), 1);
+  assert.equal(set.mock.callCount(), 1);
+  assert.equal((await listSaved('history'))[0].expires, first.expires);
+  Date.now.mock.mockImplementation(() => first.expires);
+  await assert.rejects(first.load(), /expired/);
+  assert.deepEqual(await listSaved('history'), []);
+  assert.deepEqual(session, {});
+});
+
+test('automatic consent excludes text, vectors, local files, private files and oversize images', async () => {
+  await setAutoClips(true);
+  const hidden = image('hidden');
+  let reads = 0;
+  hidden.load = () => { reads++; };
+  const result = await rememberImages([
+    {...hidden, source:'local'}, {...hidden, incognito:true}, {...hidden, type:'text/plain'},
+    {...hidden, type:'image/svg+xml'}, {...hidden, size:2*MiB+1}, {...hidden, clipKey:undefined},
+    {...image('mismatch'), load:async () => new File(['mismatch'], 'data.txt', {type:'text/plain'})},
+    image('yes'),
+  ]);
+  assert.equal(reads, 0);
+  assert.equal(result.skipped, 3);
+  assert.deepEqual((await listSaved('history')).map(row => row.originalId), ['yes']);
+});
+
+test('automatic batches reserve space for manual saves and evict only older automatic images', async () => {
+  await setAutoClips(true);
+  const manual = await saveItem(image('keep'), 'history');
+  await rememberImages([image('keep'), image('old')]);
+  const recent = Array.from({length:12}, (_, i) => image(String(i)));
+  assert.deepEqual(await rememberImages(recent), {skipped:5});
+  assert.deepEqual((await listSaved('history')).map(row => row.originalId), ['0','1','2','3','4','5','6','keep']);
+  assert.deepEqual(await rememberImages([image('full', new Uint8Array(2*MiB))]), {skipped:1});
+  assert.equal(await (await manual.load()).text(), 'keep');
+  const [auto] = await listSaved('history');
+  await setAutoClips(false);
+  await assert.rejects(auto.load(), /removed/);
+  assert.equal((await listSaved('history'))[0].clipKey, 'digest:keep');
+  assert.deepEqual(Object.keys(session).sort(), [manual.id, HISTORY_INDEX].sort());
+});
+
+test('saving a clip manually promotes its automatic copy and preserves other enabled rows', async () => {
+  await setAutoClips(true);
+  const a = image('a');
+  await rememberImages([a, image('b')]);
+  const manual = await saveItem({...a, id:'other-read'}, 'history');
+  const rows = await listSaved('history');
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].id, manual.id);
+  prefs.rememberClips = false;
+  assert.deepEqual((await listSaved('history')).map(row => row.originalId), ['b']);
+  await assert.rejects(manual.load(), /removed/);
+  await clearSaved('history');
+  assert.deepEqual(session, {});
+});
+
+test('automatic saves serialize simultaneous pickers and tolerate storage failure or revoked consent', async () => {
+  await setAutoClips(true);
+  await Promise.all([rememberImages([image('a')]), rememberImages([image('b'),image('a')])]);
+  assert.deepEqual((await listSaved('history')).map(row => row.originalId), ['b','a']);
+  const before = structuredClone(session);
+  chrome.storage.session.set = async () => { throw Error('quota'); };
+  assert.deepEqual(await rememberImages([image('c')]), {skipped:1});
+  assert.deepEqual(session, before);
+  const imageD = image('d');
+  assert.deepEqual(await rememberImages([{...imageD, load() {
+    prefs.autoClips = false;
+    return imageD.load();
+  }}]), {skipped:0});
+  assert.deepEqual(await listSaved('history'), []);
+  assert.deepEqual(session, {});
+});
 
 test('private windows bypass all saved sources, including previously obtained clips', async () => {
   const clip = await saveItem(item('a'), 'history');
