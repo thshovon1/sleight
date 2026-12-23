@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sleight settings</title>
+  <link rel="icon" href="icons/sleight-32.png">
+  <link rel="stylesheet" href="shared/base.css">
+  <link rel="stylesheet" href="settings.css">
+  <script type="module" src="settings.js"></script>
+</head>
+<body>
+  <div class="layout">
+    <aside>
+      <a class="brand" href="#top"><img src="icons/glyph.svg" alt="" width="36" height="36">Sleight</a>
+      <nav aria-label="Settings">
+        <a href="#appearance" data-icon="sun" aria-current="location">Appearance</a>
+        <a href="#files" data-icon="folder">Files &amp; access</a>
+        <a href="#storage" data-icon="shield">Local storage</a>
+        <a href="#sites" data-icon="globe">Websites</a>
+        <a href="#shortcuts" data-icon="keyboard">Shortcuts</a>
+      </nav>
+      <p class="version" id="version"></p>
+    </aside>
+
+    <main id="top">
+      <header><h1>Settings</h1><span id="save-state" data-icon="check" role="status">Changes save automatically</span></header>
+      <details class="guide">
+        <summary data-icon="info">Getting started with Sleight<span data-icon="down"></span></summary>
+        <p>Copy a screenshot or download a file, then click an upload button on a website. Pick a file in Sleight. For several files, review your selection and choose <b>Attach</b>.</p>
+        <p>Choose <b>Browse PC</b> for your computer’s file dialog. You can also hold <kbd>Shift</kbd> when clicking the upload button to skip Sleight.</p>
+      </details>
+      <p class="note" id="private-note" hidden>Private window. Open settings in a regular window to manage saved files, folders and preview storage.</p>
+
+      <section id="appearance" aria-labelledby="appearance-title">
+        <h2 id="appearance-title">Appearance</h2>
+        <div class="group">
+          <div class="row">
+            <div><h3 id="theme-label">Theme</h3><p>System follows your device.</p></div>
+            <div class="segments" role="radiogroup" aria-labelledby="theme-label">
+              <label><input type="radio" name="theme" value="system"><span data-icon="monitor">System</span></label>
+              <label><input type="radio" name="theme" value="light"><span data-icon="sun">Light</span></label>
+              <label><input type="radio" name="theme" value="dark"><span data-icon="moon">Dark</span></label>
+            </div>
+          </div>
+          <div class="row">
+            <div><h3 id="view-label">File layout</h3><p>Switch views in the picker at any time.</p></div>
+            <div class="segments" role="radiogroup" aria-labelledby="view-label">
+              <label><input type="radio" name="view" value="grid"><span data-icon="grid">Grid</span></label>
+              <label><input type="radio" name="view" value="list"><span data-icon="list">List</span></label>
+            </div>
+          </div>
+          <label class="row toggle">
+            <span><b>Reduce motion</b><small>Limit animations even when your device allows them.</small></span>
+            <input type="checkbox" role="switch" name="reduceMotion">
+          </label>
+        </div>
+      </section>
+
+      <section id="files" aria-labelledby="files-title">
+        <h2 id="files-title">Files &amp; access</h2>
+        <div class="group">
+          <label class="row toggle">
+            <span><b>One-click attachment</b><small>Attach immediately when a field takes one file. Turn off to review before attaching.</small></span>
+            <input type="checkbox" role="switch" name="quickAttach">
+          </label>
+          <label class="row toggle">
+            <span><b>Show clipboard</b><small>Check for copied files and images when the picker opens.</small></span>
+            <input type="checkbox" role="switch" name="showClipboard">
+          </label>
+          <label class="row toggle">
+            <span><b>Show recent downloads</b><small>List files from this browser’s download history.</small></span>
+            <input type="checkbox" role="switch" name="showDownloads">
+          </label>
+          <div class="row" id="access">
+            <div><h3>File URL access <span class="pill" id="access-status">Checking…</span></h3>
+              <p id="access-tip">Checking whether Sleight can open downloaded files.</p>
+            </div>
+            <button class="btn" id="access-open" data-icon="external">Browser settings</button>
+          </div>
+          <div id="folders" class="regular-only">
+            <div class="row">
+              <div><h3>Connected folders</h3>
+                <p id="folder-tip">Connect up to 4 read-only folders. Sleight lists up to 150 files per folder and skips subfolders.</p>
+              </div>
+              <button class="btn" id="folder-add" data-icon="plus">Add folder</button>
+            </div>
+            <ul id="folder-list" aria-label="Connected folders"></ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="storage" class="regular-only" aria-labelledby="storage-title">
+        <h2 id="storage-title">Local storage</h2>
+        <div class="group">
+          <label class="row toggle">
+            <span><b>Cache image previews</b><small>Keep small thumbnails of downloaded images on this device for faster loading.</small></span>
+            <input type="checkbox" role="switch" name="cachePreviews">
+          </label>
+          <label class="row toggle">
+            <span><b>Temporary clipboard history</b><small>Keep only files you explicitly save, up to 8 files and 2 MB total. They expire after 30 minutes or when the browser session ends.</small></span>
+            <input type="checkbox" role="switch" name="rememberClips">
+          </label>
+          <div class="row">
+            <div><h3>Saved on this device</h3><p>Pins are independent copies. They stay here until you remove them, even if the originals change.</p></div>
+          </div>
+          <ul id="stored-list" aria-label="Stored items">
+            <li><span data-icon="image">Previews</span><small id="previews-count"></small><button class="btn" data-clear="previews" aria-label="Clear cached previews" disabled>Clear</button></li>
+            <li><span data-icon="history">Clipboard history</span><small id="history-count"></small><button class="btn" data-clear="history" aria-label="Clear clipboard history" disabled>Clear</button></li>
+            <li><span data-icon="pin">Pinned copies</span><small id="pinned-count"></small><button class="btn" data-clear="pinned" aria-label="Remove all pinned copies" disabled>Remove all</button></li>
+          </ul>
+        </div>
+        <p class="caption">Sleight processes files locally. Files you attach become available to the receiving website, which controls the upload.</p>
+      </section>
+
+      <section id="sites" aria-labelledby="sites-title">
+        <h2 id="sites-title">Websites</h2>
+        <div class="group">
+          <div class="row">
+            <div><h3>Use the computer’s file dialog</h3><p>Turn off Sleight for an exact hostname. You can also do this from the toolbar on any supported site.</p></div>
+          </div>
+          <form id="site-form">
+            <input type="text" id="host" placeholder="example.com" aria-label="Website hostname" maxlength="512" required spellcheck="false" autocomplete="off">
+            <button class="btn" type="submit">Turn off here</button>
+          </form>
+          <p id="sites-empty">No websites excluded.</p>
+          <ul id="site-list" aria-label="Excluded websites"></ul>
+        </div>
+      </section>
+
+      <section id="shortcuts" aria-labelledby="shortcuts-title">
+        <h2 id="shortcuts-title">Shortcuts</h2>
+        <div class="group">
+          <div class="row">
+            <div><h3>Capture an area</h3><p id="capture-key">Assign a shortcut in your browser.</p></div>
+            <button class="btn" id="shortcut-open" data-icon="external">Edit shortcuts</button>
+          </div>
+          <dl>
+            <div><dt>Skip Sleight for one upload</dt><dd><kbd>Shift</kbd> + click</dd></div>
+            <div><dt>Paste files in the picker</dt><dd><kbd id="mod-key">Ctrl</kbd> + <kbd>V</kbd></dd></div>
+            <div><dt>Go back or close</dt><dd><kbd>Esc</kbd></dd></div>
+          </dl>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog aria-labelledby="confirm-title" aria-describedby="confirm-body" id="confirm">
+    <h2 id="confirm-title"></h2><p id="confirm-body"></p>
+    <div class="actions"><button class="btn" id="cancel" autofocus>Cancel</button><button class="btn" id="accept"></button></div>
+  </dialog>
+  <div id="feedback" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,59 @@
+Sleight 2.0.0  |  Chrome and Microsoft Edge  |  Unpacked test build
+
+INSTALL
+
+1. Extract this ZIP to a permanent folder. Keep the 1.4.1 folder as a backup.
+2. Open edge://extensions or chrome://extensions and switch on Developer mode.
+3. Disable the old Sleight extension to avoid two pickers. Select Load unpacked
+   and choose the extracted folder containing manifest.json.
+4. If you want direct access to browser downloads, open Sleight's Details and
+   enable Allow access to file URLs. For other files, use Browse PC.
+5. Refresh your existing tabs. Open Sleight from the toolbar to change settings.
+
+A different unpacked folder can get a different extension ID and separate
+settings. To go back, disable this build and re-enable the original.
+
+QUICK START
+
+Click a website's file upload button. In a single-file field a click can
+attach immediately. Switch off One-click attachment in Settings if you
+prefer a review step. For multi-file fields, select items and choose Attach.
+Click the selected count to rearrange or remove items.
+
+Browse PC opens the native picker for that field and exits Sleight.
+To combine PC files with clipboard items or downloads, use the top-right
+menu > Add files from PC instead. You can also drop files into the panel.
+
+Use the file menu or right-click a card to preview, edit or pin a copy.
+Capture temporarily hides the picker. Drag a rectangle, press Enter for
+the visible page or press Escape to cancel. Check the result before using it.
+
+Search with fragments of the name, a type, today, yesterday or YYYY-MM-DD.
+Use the folder icon to see files from folders connected through Settings.
+
+SHORTCUTS
+
+Shift + click the site's upload button    Bypass Sleight for one upload
+/                                         Start searching
+Ctrl + V                                  Paste files
+Arrow keys                                Move between file cards
+Space or P                                Preview a focused file
+Enter                                     Choose a focused file
+Ctrl + Enter                              Attach current selection
+Esc                                       Clear filters, go back or close
+
+PRIVACY AND LIMITS
+
+Sleight works locally. Your chosen files go to the website when attached.
+The website can start uploading immediately. Sleight cannot verify server
+acceptance. Browser file restrictions and website rules may differ.
+
+The extension requests site access to detect upload fields and capture the
+active page. Downloads lists recent browser downloads. Clipboard access
+is used in the picker. Pins are stored local copies. Optional history keeps
+only manually saved files in the browser session for up to 30 minutes.
+Use Settings to clear previews, pins or temporary history.
+
+File previews, clipboard and screenshot behavior depend on your browser.
+If a site uses an unsupported upload control, hold Shift while clicking the
+site's upload button or disable Sleight for that site from the toolbar.

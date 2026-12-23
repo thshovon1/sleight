@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="form-action 'none'; connect-src 'none'">
+  <title>Sleight local smoke fixture</title>
+  <h1>File input checks</h1>
+  <label for="single">One file</label>
+  <input id="single" type="file" accept=".txt">
+  <label for="multi">Multiple files</label>
+  <input id="multi" type="file" accept="text/plain" multiple>
+  <button id="picker">Open single with showPicker</button>
+  <pre id="events" aria-live="polite"></pre>
+  <script>
+    const events = document.getElementById('events');
+    for (const type of ['input', 'change', 'cancel']) {
+      document.addEventListener(type, event => {
+        if (event.target.type === 'file') events.textContent += event.target.id + ' ' + type + '\n';
+      });
+    }
+    document.getElementById('picker').onclick = () => document.getElementById('single').showPicker();
+  </script>
+</html>

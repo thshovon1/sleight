@@ -1,14 +1,12 @@
 # Dependencies
 node_modules/
 
-# Build output (rebuilt by npm run build / npm run release)
-dist/
-release/
+# Packages (npm run package)
+/release/
+/*.zip
 
-# Test output
-test-results/
-playwright-report/
-.cache/
+# Python
+__pycache__/
 
 # Editors and systems
 .DS_Store
