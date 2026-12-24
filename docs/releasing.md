@@ -10,4 +10,4 @@ That workflow tests and packages the version on `main`, then publishes it with t
 
 You can also draft a release by hand with a new `v<version>` tag. Publishing it runs the **Release** workflow, which attaches the ZIP and its SHA-256.
 
-The packages of versions before 3.0.0 are on the [`archive`](https://github.com/thshovon1/sleight/tree/archive) branch.
+The packages of versions before 3.0.0 are on the [`archive/1.x`](https://github.com/thshovon1/sleight/tree/archive/1.x) branch.
