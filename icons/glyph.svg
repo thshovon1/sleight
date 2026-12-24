@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Sleight icon, editable master (used for 32, 48 and 128 px and the in-page mark).
+  "Pick a card": three cards fanned like a magician's hand; the front one is a
+  picture. A 4-unit gap is cut around the front card so it lifts off the fan.
+  Gradient #5A8DFF to #5B3FEA with a soft white sheen; the back cards use a
+  lighter tint of the same pair.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Sleight</title>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5A8DFF"/><stop offset="1" stop-color="#5B3FEA"/></linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="back" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A3BBFF"/><stop offset="1" stop-color="#9A86F4"/></linearGradient>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+      <rect width="128" height="128" fill="#fff"/>
+      <rect x="28" y="10" width="72" height="98" rx="17" fill="#000"/>
+    </mask>
+  </defs>
+  <g mask="url(#cut)">
+    <rect x="35" y="19" width="58" height="84" rx="11" fill="url(#back)" transform="rotate(-24 64 111)"/>
+    <rect x="35" y="19" width="58" height="84" rx="11" fill="url(#back)" transform="rotate(24 64 111)"/>
+  </g>
+  <rect x="35" y="17" width="58" height="84" rx="11" fill="url(#g)"/>
+  <rect x="35" y="17" width="58" height="84" rx="11" fill="url(#sheen)"/>
+  <circle cx="77" cy="39" r="7" fill="#fff"/>
+  <path d="M44 85L57 63Q59 60 61 63L69 75L74 69Q76 66 78 69L85 85Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+</svg>
