@@ -4,6 +4,10 @@
 2. Add a section at the top of [CHANGELOG.md](../CHANGELOG.md), and update the version badge and ZIP name in the README.
 3. Run `npm test` and `npm run smoke`, then the [checks by hand](testing.md#checks-by-hand).
 4. Merge to `main`.
-5. On GitHub, open **Releases → Draft a new release**, create the tag `v<version>` on `main`, paste that version's notes (`npm run notes -- <version>` prints them) and choose **Publish**.
+5. On GitHub, open **Actions → Publish releases → Run workflow**.
 
-The release workflow then checks that the tag matches the manifest, runs the offline tests, packages the extension, and attaches the ZIP and its SHA-256 to the release.
+That workflow tests and packages the version on `main`, then publishes it with the ZIP and its SHA-256. The notes come from `.github/release-notes/v<version>.md`, or from the changelog if there is no such file. Versions that already have a release are skipped.
+
+You can also draft a release by hand with a new `v<version>` tag. Publishing it runs the **Release** workflow, which attaches the ZIP and its SHA-256.
+
+The packages of versions before 3.0.0 are on the [`archive`](https://github.com/thshovon1/sleight/tree/archive) branch.

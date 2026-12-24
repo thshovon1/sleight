@@ -129,7 +129,7 @@ A rewrite. Sleight now runs straight from the `sleight/` folder as plain JavaScr
 
 - First release, as Framepick: a panel in place of the file dialog, with the clipboard image, recent downloads filtered by the field's `accept` rule, crop, and **Capture area**.
 
-[2.0.0]: https://github.com/thshovon1/sleight/compare/v1.4.1...v2.0.0
-[2.1.0]: https://github.com/thshovon1/sleight/compare/v2.0.0...v2.1.0
-[3.0.0]: https://github.com/thshovon1/sleight/compare/v2.1.0...v3.0.0
+[3.0.0]: https://github.com/thshovon1/sleight/releases/tag/v3.0.0
+[2.1.0]: https://github.com/thshovon1/sleight/releases/tag/v2.1.0
+[2.0.0]: https://github.com/thshovon1/sleight/releases/tag/v2.0.0
 [1.4.1]: https://github.com/thshovon1/sleight/releases/tag/v1.4.1

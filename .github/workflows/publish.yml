@@ -1,0 +1,64 @@
+name: Publish releases
+
+# Run this by hand: Actions → Publish releases → Run workflow.
+# It publishes every version that has no release yet: the older ones from the archive branch, then the version on main.
+# Versions that are already published are left alone, so it is safe to run again.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: publish-releases
+
+jobs:
+  publish:
+    name: Publish missing releases
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Test and package
+        run: |
+          npm test
+          npm run package
+          echo "VERSION=$(node -p "require('./sleight/manifest.json').version")" >> "$GITHUB_ENV"
+
+      - name: Get the packages of earlier versions
+        run: git fetch --depth=1 origin archive && git worktree add --detach ../archive FETCH_HEAD
+
+      - name: Publish
+        run: |
+          failed=0
+          published() { gh release view "$1" > /dev/null 2>&1; }
+
+          while IFS=$'\t' read -r tag commit title kind; do
+            if published "$tag"; then echo "$tag is already published"; continue; fi
+            flags=(--latest=false)
+            if [ "$kind" = prerelease ]; then flags+=(--prerelease); fi
+            folder="../archive/releases/$tag"
+            (cd "$folder" && sha256sum --check --quiet ./*.sha256) &&
+              gh release create "$tag" "$folder"/*.zip "$folder"/*.sha256 --target "$commit" \
+                --title "$title" --notes-file "$folder/notes.md" "${flags[@]}" < /dev/null ||
+              { echo "::error::$tag could not be published"; failed=1; }
+          done < ../archive/releases/versions.tsv
+
+          tag="v$VERSION"
+          if published "$tag"; then
+            echo "$tag is already published"
+          else
+            notes=".github/release-notes/$tag.md"
+            if [ ! -f "$notes" ]; then notes=notes.md; node tools/changelog.mjs "$VERSION" > "$notes"; fi
+            gh release create "$tag" release/* --target "$GITHUB_SHA" \
+              --title "Sleight $VERSION" --notes-file "$notes" --latest || failed=1
+          fi
+          exit "$failed"
