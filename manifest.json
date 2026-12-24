@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Sleight",
-  "description": "Click any upload button and pick your clipboard image or a recent download, without digging through folders.",
-  "version": "1.3.2",
+  "description": "Click any upload button and pick from your clipboard (screenshots, copied files) or recent downloads, without digging through folders.",
+  "version": "1.4.0",
   "minimum_chrome_version": "123",
   "icons": {
     "16": "icons/sleight-16.png",
