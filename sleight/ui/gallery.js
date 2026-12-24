@@ -4,11 +4,13 @@ import { createThumbnails } from '../media/thumbs.js';
 import { byId, element, button, tool } from './elements.js';
 
 const pageSize = 40;
+const pasteKey = /Mac/.test(navigator.platform) ? '⌘V' : 'Ctrl+V';
+const pasteHint = /^Win/.test(navigator.platform) ? 'Win+V for history' : pasteKey + ' to add more';
 const dates = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 const emptyLabels = {
   recent: ['No matching files yet', 'Add files from this computer or paste a file here.'],
   pinned: ['Pin a file for next time', 'In Recent, open a file’s menu and choose Pin a copy.'],
-  history: ['No saved clipboard files', 'Use the clipboard menu to keep a temporary copy.'],
+  history: ['No saved clipboard files', 'Temporary copies appear here for up to 30 minutes.'],
   folder: ['No files available', 'Connect or reauthorize a folder in Settings.'],
 };
 
@@ -76,8 +78,9 @@ export class Gallery {
 
   #picker(item, style, ...children) {
     const label = item.name + ' · ' + formatSize(item.size);
-    const pick = button(style, label, () => this.actions.pick(item), ...children);
-    pick.dataset.item = item.id;
+    const choice = this.catalog.choice(item);
+    const pick = button(style, label, () => this.actions.pick(choice), ...children);
+    pick.dataset.item = choice.id;
     pick.addEventListener('keydown', event => {
       if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
       if (event.key !== ' ' && event.key.toLowerCase() !== 'p') return;
@@ -88,7 +91,7 @@ export class Gallery {
       event.preventDefault();
       this.actions.options(item);
     });
-    this.#buttons.set(item.id, pick);
+    this.#buttons.set(choice.id, pick);
     return pick;
   }
 
@@ -105,11 +108,15 @@ export class Gallery {
   }
 
   #quick(item) {
-    const title = item.source === 'capture' ? 'Captured area' : 'Clipboard';
+    const title = { capture: 'Captured area', history: 'Saved image', clipboard: 'Clipboard' }[item.source];
+    const heading = element('span', 'quick-title', title);
+    if (item.source === 'clipboard' && category(item) === 'image') {
+      heading.append(element('small', 'paste-hint', pasteHint));
+    }
     const size = item.width ? item.width + ' × ' + item.height : item.name;
     const sub = size + ' · ' + formatSize(item.size);
     const choose = this.#picker(item, 'quick-choose', art(item, this.#thumbs, 21),
-      element('span', '', element('span', 'quick-title', title), element('span', 'quick-sub', sub)),
+      element('span', '', heading, element('span', 'quick-sub', sub)),
       element('span', 'quick-box', icon('check', 13)));
     const tools = element('div', 'quick-actions');
     if (canEdit(item)) {
@@ -119,6 +126,36 @@ export class Gallery {
     }
     tools.append(tool('more', title + ' options', () => this.actions.options(item)));
     return element('div', 'quick-row', choose, tools);
+  }
+
+  #thumbnail(item, index) {
+    const choose = this.#picker(item, 'quick-choose', art(item, this.#thumbs, 21),
+      element('span', 'check', icon('check', 13)));
+    const source = {capture: 'Capture', history: 'Saved image', clipboard: 'Clipboard image'}[item.source];
+    const convert = accepts(this.catalog.field.accept, item) ? '' : ' · Convert';
+    const label = source + ' ' + (index + 1) + ' · ' + choose.title + convert;
+    choose.setAttribute('aria-label', label);
+    choose.title = label;
+    if (item.source !== 'clipboard') {
+      choose.append(element('span', 'clip-source', icon(item.source, 12)));
+    }
+    const more = tool('more', 'Options for ' + label, () => this.actions.options(item));
+    return element('div', 'clip', choose, element('div', 'actions', more));
+  }
+
+  #renderQuick(items) {
+    const root = byId('quick');
+    root.hidden = !items.length;
+    if (!items.length) return root.replaceChildren();
+    if (items.length === 1) return root.replaceChildren(this.#quick(items[0]));
+    const label = element('div', 'clip-label',
+      element('strong', '', 'Clipboard', element('span', '', String(items.length))),
+      element('small', '', pasteKey + ' to add'));
+    const strip = element('div', 'clip-strip', ...items.map((item, i) => this.#thumbnail(item, i)));
+    const previous = root.querySelector('.clip-strip');
+    const offset = previous?.querySelector('.quick-choose')?.dataset.item === items[0].id ? previous.scrollLeft : 0;
+    root.replaceChildren(element('div', 'clip-row', label, strip));
+    strip.scrollLeft = offset;
   }
 
   #empty(source, filtered, view) {
@@ -143,26 +180,27 @@ export class Gallery {
     const view = this.catalog.view(source, query, kind);
     const focus = document.activeElement?.dataset?.item;
     const files = byId('files');
-    const quick = byId('quick');
     this.#thumbs.reset();
     this.#buttons.clear();
     for (const tab of byId('tabs').children) {
       tab.setAttribute('aria-pressed', String(tab.dataset.source === source));
     }
     byId('kind').parentElement.classList.toggle('active', kind !== 'all');
-    quick.hidden = !view.quick.length;
-    quick.replaceChildren(...view.quick.map(item => this.#quick(item)));
+    this.#renderQuick(view.quick);
     const notice = byId('notice');
-    const pasteHint = source === 'recent' && this.catalog.error('clipboard');
-    notice.hidden = !view.locked && !pasteHint;
+    const pasteFallback = source === 'recent' && this.catalog.error('clipboard');
+    notice.hidden = !view.locked && !pasteFallback;
     const messages = [];
-    if (pasteHint) messages.push('Press Ctrl+V to paste files.');
+    if (pasteFallback) messages.push('Press ' + pasteKey + ' to paste files.');
     if (view.locked) messages.push('Allow file URL access to open downloads.');
     notice.replaceChildren(messages.join(' '));
     if (view.locked) notice.append(button('btn', 'Open extension settings', this.actions.access, 'Enable access'));
 
     const cards = view.items.slice(0, this.#limit).map(item => this.#card(item, view.hints.get(item.id)));
-    if (!cards.length) cards.push(this.#empty(source, query || kind !== 'all', view));
+    if (!cards.length && view.quick.length && !view.error && !view.loading) {
+      cards.push(element('div', 'empty', 'Drop files here or paste another file.',
+        button('btn', 'Add files', this.actions.import, icon('plus', 16), 'Add files')));
+    } else if (!cards.length) cards.push(this.#empty(source, query || kind !== 'all', view));
     files.replaceChildren(...cards);
     byId('load-more').hidden = view.items.length <= this.#limit;
     this.updateTray();

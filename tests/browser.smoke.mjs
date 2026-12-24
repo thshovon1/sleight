@@ -72,6 +72,37 @@ async function checkMultiple(page) {
   assert.equal(await page.locator('#events').textContent(), 'multi input\nmulti change\n');
 }
 
+// A synthetic paste exercises Chromium's real iframe, grid and FileList while
+// leaving the user's system clipboard completely untouched.
+async function checkPastes(page) {
+  const frame = await openPicker(page, '#pictures');
+  const strip = frame.locator('#quick .quick-choose');
+  for (const color of ['red', 'blue', 'green']) {
+    await frame.evaluate(async color => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 16;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 16, 16);
+      const image = await new Promise(resolve => canvas.toBlob(resolve));
+      const data = new DataTransfer();
+      data.items.add(new File([image], color + '.png', {type:'image/png'}));
+      document.dispatchEvent(new ClipboardEvent('paste', {clipboardData:data, cancelable:true}));
+    }, color);
+    await frame.locator('#quick .quick-choose[title*="' + color + '.png"]').waitFor({state:'visible'});
+    if (color === 'red') await strip.first().click();
+  }
+  assert.equal(await strip.count(), 3);
+  assert.equal(await strip.last().getAttribute('aria-pressed'), 'true');
+  await strip.first().click();
+  assert.equal(await page.locator('#pictures').evaluate(input => input.files.length), 0);
+  assert.equal(await frame.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await frame.locator('#attach').click();
+  await page.waitForFunction(() => document.querySelector('#pictures').files.length === 2);
+  const names = await page.locator('#pictures').evaluate(input => [...input.files].map(file => file.name));
+  assert.deepEqual(names, ['red.png', 'green.png']);
+}
+
 async function run(context) {
   context.setDefaultTimeout(timeout);
   const workerURL = worker => worker.url().endsWith('/' + manifest.background.service_worker);
@@ -107,6 +138,8 @@ async function run(context) {
   assert.equal(await narrow.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await closePicker(page, narrow);
   console.log('PASS narrow viewport');
+  await checkPastes(page);
+  console.log('PASS repeated pastes and retained image selection in a narrow viewport');
 }
 
 const profile = await mkdtemp(join(tmpdir(), 'sleight-smoke-'));

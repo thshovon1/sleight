@@ -156,31 +156,70 @@ test('private settings load without file storage, react to changes and validate 
   assert.equal(elements['site-list'].children.length,1);
 });
 
-test('toolbar reads active tab, toggles site, discards the exact capture and launches capture', async () => {
+test('toolbar toggles a site and discards a saved capture without a capture launcher', async () => {
   const state = {supported:true,host:'portal.test',off:false,fileAccess:false,
     capture:{name:'capture.png',dataUrl:'data:image/png;base64,YWJjZA==',width:2,height:2,createdAt:100}};
   const {elements,stored,messages} = await start('popup',{state});
   assert.equal(elements['site-toggle'].getAttribute('aria-checked'),'true');
   assert.equal(elements.access.hidden,false);
-  assert.equal(elements.capture.disabled,false);
+  assert.equal(elements.capture,undefined);
+  assert.equal(elements.version.textContent, 'v' + manifest.version);
   assert.equal(elements.snapshot.hidden,false);
+  let focused = false;
+  elements['site-toggle'].focus = () => { focused = true; };
   await elements['site-toggle'].fire('click');
   assert.deepEqual(stored.offSites,['portal.test']);
   await elements['site-toggle'].fire('click');
   assert.deepEqual(stored.offSites,[]);
   await elements.discard.fire('click');
   assert.equal(elements.snapshot.hidden,true);
-  await elements.capture.fire('click');
-  assert.equal(window.closed,true);
+  assert.equal(focused,true);
+  assert.equal(elements.status.textContent,'');
   assert.deepEqual(messages,[
-    {type:'fp:popup-state',tabId:44}, {type:'fp:discard-capture',createdAt:100}, {type:'fp:capture-start',tabId:44},
+    {type:'fp:popup-state',tabId:44}, {type:'fp:discard-capture',createdAt:100},
   ]);
 });
 
-test('unsupported pages and unavailable service workers leave capture disabled', async () => {
+test('toolbar offers temporary images as a separate opt-in, even on unsupported pages', async () => {
+  const {elements,stored} = await start('popup',{state:{supported:false},prefs:{rememberClips:true}});
+  const control = elements['history-toggle'];
+  assert.equal(elements.history.hidden,false);
+  assert.equal(control.getAttribute('aria-checked'),'false');
+  chrome.storage.session = {get:async () => ({}), remove:async () => {}};
+  await import('../sleight/sources/vault.js');
+  for (const enabled of [true,false]) {
+    await Promise.all([control.fire('click'),control.fire('click')]);
+    assert.equal(stored.autoClips,enabled);
+    assert.equal(stored.rememberClips,true);
+    assert.equal(control.getAttribute('aria-checked'),String(enabled));
+    assert.equal(elements.status.textContent,'');
+  }
+  chrome.storage.local.set = async () => { throw new Error('unavailable'); };
+  await control.fire('click');
+  assert.equal(control.getAttribute('aria-checked'),'false');
+  assert.match(elements.status.textContent,/clipboard history/);
+});
+
+test('toolbar hides temporary image controls in private windows', async () => {
+  const {elements} = await start('popup',{state:{supported:true,host:'portal.test'},privateMode:true,prefs:{autoClips:true}});
+  assert.equal(elements.history.hidden,true);
+  assert.equal(elements['site-toggle'].hidden,false);
+});
+
+test('toolbar shows the stored preference if history cleanup fails after disabling', async () => {
+  const {elements,stored} = await start('popup',{state:{supported:false},prefs:{autoClips:true}});
+  chrome.storage.session = {get:async () => { throw new Error('unavailable'); }};
+  const control = elements['history-toggle'];
+  assert.equal(control.getAttribute('aria-checked'),'true');
+  await control.fire('click');
+  assert.equal(stored.autoClips,false);
+  assert.equal(control.getAttribute('aria-checked'),'false');
+  assert.match(elements.status.textContent,/clipboard history/);
+});
+
+test('unsupported pages and unavailable service workers leave the site control hidden', async () => {
   for (const state of [{supported:false,reason:'Unavailable',fileAccess:false}, undefined]) {
     const {elements} = await start('popup',{state,prefs:{showDownloads:false}});
-    assert.equal(elements.capture.disabled,true);
     assert.equal(elements['site-toggle'].hidden,true);
     assert.equal(elements.access.hidden,true);
     assert.ok(elements['site-state'].textContent);

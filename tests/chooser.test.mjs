@@ -131,7 +131,17 @@ async function fixture(t, {prefs = {}, field = {}, authorized = true} = {}) {
     await settle();
     return nodes.files.querySelectorAll('.pick');
   }
-  return {nodes, sent, claims, reads, listeners, port, hello, open, add, attachment:attachment.promise,
+  async function paste(image, expectedCount) {
+    const event = new Event('paste', {cancelable:true});
+    event.clipboardData = {files:[image]};
+    document.dispatchEvent(event);
+    assert.equal(event.defaultPrevented, true);
+    const picks = () => nodes.quick.querySelectorAll('.quick-choose');
+    // Wait for the image digest and the resulting animation frame, not a fixed delay.
+    await t.waitFor(() => assert.equal(picks().length, expectedCount), {interval:10, timeout:2000});
+    return picks();
+  }
+  return {nodes, sent, claims, reads, listeners, port, hello, open, add, paste, attachment:attachment.promise,
     attachments: () => sent.filter(msg => msg.type === 'attach')};
 }
 
@@ -172,6 +182,56 @@ test('disabled automatic sources still offer manual import and cancel without at
   f.nodes.close.click();
   assert.equal(f.sent.at(-1).type,'close');
   assert.equal(f.attachments().length,0);
+});
+
+test('successive pastes retain previous images and picks through search, then attach in selection order', async t => {
+  const f = await fixture(t, {prefs:{showClipboard:false}, field:{accept:'image/*',multiple:true}});
+  await f.open();
+  const images = ['alpha','beta','gamma'].map((name, index) =>
+    new File([Uint8Array.of(0, 255, index)], name + '.png', {type:'image/png',lastModified:123}));
+  const [first] = await f.paste(images[0], 1);
+  first.click();
+  await settle();
+  const [second, previous] = await f.paste(images[1], 2);
+  assert.equal(previous.dataset.item, first.dataset.item);
+  assert.equal(previous.getAttribute('aria-pressed'), 'true');
+  const strip = await f.paste(images[2], 3);
+  assert.deepEqual(strip.slice(1).map(p => p.dataset.item), [second.dataset.item, first.dataset.item]);
+  assert.deepEqual(strip.map(p => p.getAttribute('aria-pressed')), ['false','false','true']);
+  strip[0].click();
+  await settle();
+  assert.equal(f.nodes.count.textContent, '2 selected');
+  f.nodes.query.value = 'alpha';
+  f.nodes.query.oninput();
+  await settle();
+  const matches = f.nodes.files.querySelectorAll('.pick');
+  assert.equal(matches.length, 1);
+  assert.equal(matches[0].dataset.item, first.dataset.item);
+  assert.equal(matches[0].getAttribute('aria-pressed'), 'true');
+  assert.ok(!f.reads.includes('clipboard'));
+  assert.equal(f.attachments().length, 0);
+  f.nodes.attach.click();
+  const {files} = await f.attachment;
+  assert.deepEqual(files.map(file => file.name), ['alpha.png','gamma.png']);
+  assert.deepEqual(await Promise.all(files.map(file => file.bytes())), [await images[0].bytes(), await images[2].bytes()]);
+  assert.equal(f.attachments().length, 1);
+  f.port.receive('attach-result', {ok:true});
+});
+
+test('a paste into a one-click field waits for a choice even with identical image names and sizes', async t => {
+  const f = await fixture(t, {field:{accept:'image/*',multiple:false}, prefs:{quickAttach:true}});
+  await f.open();
+  const image = value => new File([value], 'image.png', {type:'image/png', lastModified:123});
+  const [first] = await f.paste(image('a'), 1);
+  const [latest, previous] = await f.paste(image('b'), 2);
+  assert.equal(previous.dataset.item, first.dataset.item);
+  assert.notEqual(latest.dataset.item, previous.dataset.item);
+  assert.equal(f.attachments().length, 0);
+  previous.click();
+  const {files} = await f.attachment;
+  assert.equal(files.length, 1);
+  assert.equal(await files[0].text(), 'a');
+  f.port.receive('attach-result', {ok:true});
 });
 
 test('multi-select survives search, preserves user order and submits exactly once', async t => {
@@ -285,11 +345,26 @@ test('unavailable clipboard shows a manual paste hint and missing capture never 
   await f.open();
   assert.equal(f.nodes.notice.hidden,false);
   assert.match(f.nodes.notice.children.join(''), /Ctrl\+V/);
-  f.nodes.capture.click();
+  assert.equal(f.nodes.capture, undefined);
+  f.nodes.more.click();
+  const menu = document.querySelector('dialog[open]');
+  menu.querySelectorAll('button').find(b => b.title === 'Capture area').click();
+  await settle();
   assert.equal(f.sent.at(-1).type, 'capture');
   f.port.receive('capture-result', {ok:true});
   await settle();
   assert.match(f.nodes.status.textContent, /capture is unavailable/);
+});
+
+test('More omits Capture area for fields that cannot accept images', async t => {
+  const f = await fixture(t, {field:{accept:'.pdf'}});
+  await f.open();
+  f.nodes.more.click();
+  const menu = document.querySelector('dialog[open]');
+  assert.equal(menu.querySelectorAll('button').some(b => b.title === 'Capture area'), false);
+  menu.close();
+  await settle();
+  assert.equal(f.sent.some(message => message.type === 'capture'), false);
 });
 
 test('same host on a different port does not inherit one-click attachment', async t => {

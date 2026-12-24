@@ -1,6 +1,13 @@
-# Sleight 2.0.0 · Release review
+# Sleight 2.1.0 · Release review
 
-**Disposition:** Ready for unpacked testing. The build has passed 86 offline checks. Live Chrome and Edge acceptance is still open. No real website uploads were made.
+Ready for unpacked testing. The build has passed 113 offline checks. Live Chrome and Edge acceptance is still open. No real website uploads were made.
+
+## 2.1 review
+
+- The chooser retains successive image pastes. Controller tests check that pasting alone sends nothing, selecting across pastes keeps byte order, and a single-file field accepts just one choice.
+- Cross-picker tests cover opt-in, duplicate suppression, repeat paste after selection in History, expiry, clearing, and private windows. Retaining an automatic image never silently enables history for someone who had only opted into saving individual files.
+- Repeated focus events share a timer. Returning to unchanged image contents leaves the existing tiles intact. Thumbnail strips adapt to small widths and use keyboard navigation. Visual layout still needs live review.
+- The capture action moved into the picker menu. Compatible and incompatible fields are tested separately. The new SVG and toolbar assets were checked at all declared pixel sizes. Permissions are unchanged.
 
 ## Independent work and review
 
@@ -29,7 +36,7 @@ The environment lacked a Chromium executable capable of loading the unpacked ext
 1. Load the extracted extension in clean Chrome and Edge profiles. Confirm the toolbar and settings open. Try system, light, dark and reduced-motion settings.
 2. Test regular file inputs, labels, dynamically created inputs, a device capture field, a folder field and an embedded form. Confirm cancellation, focus restoration and Shift bypass.
 3. With file URL access off and on, test Browse PC and Add files from PC. A download with a different file size should ask for reselection. Same-length changes cannot be ruled out from size metadata.
-4. Test an Explorer copy, screenshot paste and an empty clipboard. Capture an area and cancel another. Confirm the overlay is absent from the saved image. Discard in the toolbar and check a second open chooser.
+4. Test an Explorer copy, three pasted screenshots, Windows clipboard history and an empty clipboard. Enable Remember images and reopen the picker. Try More → Capture area and cancel a second capture. Confirm the overlay is absent from the saved image. Discard in the toolbar and check a second open chooser.
 5. Try a .jpeg-only field with a transparent PNG. Verify the prepared file's name, measured bytes and white background. Check redacted areas on the exported copy. Compare the original file.
 6. Test multi-select, reordering, duplicate cancellation, keyboard preview and attachment on a disposable form. Verify one input/change pair and the intended order. Some sites may reorder files after receipt.
 7. Check narrow, normal and high-zoom windows. Test disconnected folders, revoked permissions and private-mode isolation. Verify storage and site preferences on upgrade and rollback.

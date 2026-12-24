@@ -2,7 +2,7 @@ import {applyTheme, getPrefs, openFileAccess, setPrefs, setSite, watchPrefs} fro
 import {icon, icons} from './shared/icons.js';
 import {formatSize} from './shared/files.js';
 import {clearPreviews, countPreviews} from './media/thumbs.js';
-import {addFolder, clearSaved, listFolders, listSaved, reconnectFolder, removeFolder} from './sources/vault.js';
+import {addFolder, clearSaved, listFolders, listSaved, reconnectFolder, removeFolder, setAutoClips} from './sources/vault.js';
 
 const byId = id => document.getElementById(id);
 const privateWindow = chrome.extension.inIncognitoContext;
@@ -77,16 +77,13 @@ function renderPreferences(prefs) {
 
 async function changePreference({target}) {
   const {name, checked, type, value} = target;
-  const clearHistory = name === 'rememberClips' && !checked;
-  if (clearHistory) {
+  if (name === 'rememberClips' && !checked) {
     target.checked = true;
-    if (!await confirmChange('Turn off history?', 'Sleight will delete all temporary clipboard copies. Your system clipboard stays unchanged.', 'Turn off and clear')) return;
+    if (!await confirmChange('Turn off manual saving?', 'Sleight will delete the temporary files you saved manually. Automatic copies and your system clipboard stay unchanged.', 'Turn off and clear')) return;
   }
-  await setPrefs({[name]: type === 'radio' ? value : checked});
-  if (clearHistory) {
-    await clearSaved('history');
-    await refreshStored('history');
-  }
+  if (name === 'autoClips') await setAutoClips(checked);
+  else await setPrefs({[name]: type === 'radio' ? value : checked});
+  if (name === 'rememberClips' || name === 'autoClips') await refreshStored('history');
   notify('Settings saved');
 }
 

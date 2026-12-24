@@ -1,5 +1,5 @@
 export const defaults = Object.freeze({
-  theme: 'system', view: 'grid', quickAttach: true, rememberClips: false, cachePreviews: true,
+  theme: 'system', view: 'grid', quickAttach: true, rememberClips: false, autoClips: false, cachePreviews: true,
   reduceMotion: false, showClipboard: true, showDownloads: true, offSites: Object.freeze([]),
 });
 

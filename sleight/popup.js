@@ -30,20 +30,32 @@ function showSite(host, off) {
   byId('hint').hidden = off;
 }
 
-function enableSite(tabId, state) {
+function enableSite(state) {
   showSite(state.host, state.off);
   onPress('site-toggle', async () => {
     const turnOff = toggle.getAttribute('aria-checked') === 'true';
     await setSite(state.host, turnOff);
     showSite(state.host, turnOff);
   }, 'Couldn’t save the site preference. Please try again.');
+}
 
-  byId('capture').disabled = false;
-  onPress('capture', async () => {
-    const result = await send({ type: 'fp:capture-start', tabId });
-    if (result?.ok) window.close();
-    else status.textContent = result?.error || 'Capture is unavailable on this page.';
-  }, 'Couldn’t start the capture. Reload this page and try again.');
+function enableHistory(enabled) {
+  const control = byId('history-toggle');
+  const show = value => control.setAttribute('aria-checked', String(value));
+  show(enabled);
+  byId('history').hidden = false;
+  onPress('history-toggle', async () => {
+    const { setAutoClips } = await import('./sources/vault.js');
+    const next = control.getAttribute('aria-checked') !== 'true';
+    try {
+      await setAutoClips(next);
+      show(next);
+    } catch (error) {
+      // Disabling can succeed even if clearing the old session copies fails.
+      show((await getPrefs()).autoClips);
+      throw error;
+    }
+  }, 'Couldn’t update clipboard history. Check Sleight settings.');
 }
 
 function showSnapshot(capture) {
@@ -68,7 +80,7 @@ function showSnapshot(capture) {
     if (!result?.ok) throw new Error('discard');
     byId('snapshot').hidden = true;
     byId('thumb').removeAttribute('src');
-    byId(byId('capture').disabled ? 'settings' : 'capture').focus();
+    (toggle.hidden ? byId('settings') : toggle).focus();
   }, 'Couldn’t discard the capture. Reopen Sleight and try again.');
 }
 
@@ -82,10 +94,11 @@ async function init() {
     getPrefs(), chrome.tabs.query({ active: true, currentWindow: true }),
   ]);
   applyTheme(prefs);
+  if (!chrome.extension.inIncognitoContext) enableHistory(prefs.autoClips);
   if (!Number.isInteger(tab?.id)) throw new Error('No active tab');
   const state = await send({ type: 'fp:popup-state', tabId: tab.id });
   if (typeof state?.supported !== 'boolean') throw new Error('No popup state');
-  if (state.supported && state.host) enableSite(tab.id, state);
+  if (state.supported && state.host) enableSite(state);
   else byId('site-state').textContent = state.reason || 'Sleight is unavailable on this page.';
 
   byId('access').hidden = !prefs.showDownloads || state.fileAccess !== false;

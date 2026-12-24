@@ -189,30 +189,38 @@ async function readImages() {
   return files;
 }
 
-// Browser screenshot timestamps change on each read. A bounded fingerprint
-// retains identity for selection across refreshes, not for duplicate removal.
-async function screenshotKey(file) {
-  const sample = 16384;
-  const bytes = file.size <= 3 * sample ? file : new Blob([
-    file.slice(0, sample), file.slice(file.size / 2, file.size / 2 + sample), file.slice(-sample),
-  ]);
-  const digest = await crypto.subtle.digest('SHA-256', await bytes.arrayBuffer());
-  return 'clipboard:shot:' + file.size + ':' + Array.from(new Uint8Array(digest, 0, 12),
-    byte => byte.toString(16).padStart(2, '0')).join('');
-}
-
-export async function readClipboard() {
-  const files = probePaste() ?? await readImages().catch(() => {
-    throw new Error('Clipboard access unavailable. Press Ctrl+V to paste files.');
-  });
+// Synthetic screenshot filenames and timestamps change on every read. A full
+// digest lets a paste and an automatic read refer to the same picture. Bound
+// work on large Explorer selections, leaving other files lazy and selectable.
+export async function clipboardItems(files, allowed = () => true) {
   const items = fromFiles(files, 'clipboard');
-  for (const [index, file] of files.entries()) {
-    if (isScreenshot(file)) {
-      const key = await screenshotKey(file).catch(() => null);
-      if (key) items[index].id = key + ':' + index;
+  let budget = 32 * 1024 ** 2;
+  const occurrences = new Map();
+  for (const [index, item] of items.entries()) {
+    if (!item.type.startsWith('image/')) continue;
+    item.id = 'clipboard:' + crypto.randomUUID();
+    if (!allowed(item) || !item.size || item.size > budget || index >= 16) continue;
+    budget -= item.size;
+    try {
+      const file = await item.load();
+      const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+      item.clipKey = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+      const key = 'clipboard:' + item.clipKey + ':' + encodeURIComponent(files[index].name.toWellFormed());
+      const ordinal = occurrences.get(key) || 0;
+      occurrences.set(key, ordinal + 1);
+      item.id = key + ':' + ordinal;
+    } catch {
+      // Never drop an item solely because identity could not be established.
     }
   }
   return items;
+}
+
+export async function readClipboard(allowed) {
+  const files = probePaste() ?? await readImages().catch(() => {
+    throw new Error('Clipboard access unavailable. Press Ctrl+V to paste files.');
+  });
+  return clipboardItems(files, allowed);
 }
 
 export async function readCapture() {

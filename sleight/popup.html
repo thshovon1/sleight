@@ -11,26 +11,32 @@
 </head>
 <body>
   <header class="brand">
-    <img src="icons/glyph.svg" width="32" height="32" alt="">
+    <img src="icons/glyph.svg" width="28" height="28" alt="">
     <h1>Sleight</h1>
     <span id="version"></span>
     <button type="button" id="settings" class="icon-btn" data-icon="settings"
             title="Settings" aria-label="Settings"></button>
   </header>
   <main>
-    <section class="site" aria-label="Site preference">
-      <span class="globe" data-icon="globe"></span>
-      <div class="site-copy" aria-live="polite">
-        <bdi id="host" hidden></bdi>
+    <section class="preference" aria-label="Site preference">
+      <span class="symbol" data-icon="globe"></span>
+      <div class="copy" aria-live="polite">
+        <bdi class="label" id="host" hidden></bdi>
         <p id="site-state">Checking this page…</p>
       </div>
       <button id="site-toggle" type="button" role="switch" aria-checked="false"
               aria-label="Use Sleight on this site" aria-describedby="host" hidden></button>
     </section>
 
-    <button type="button" class="btn primary" id="capture" data-icon="capture" disabled>
-      Capture area
-    </button>
+    <section class="preference" id="history" aria-labelledby="history-label" hidden>
+      <span class="symbol" data-icon="clipboard"></span>
+      <div class="copy">
+        <span class="label" id="history-label">Remember images</span>
+        <p id="history-hint">Reuse the picker’s clipboard images across uploads. Stored locally for up to 30 minutes.</p>
+      </div>
+      <button id="history-toggle" type="button" role="switch" aria-checked="false"
+              aria-labelledby="history-label" aria-describedby="history-hint"></button>
+    </section>
 
     <section id="snapshot" aria-label="Recent capture" hidden>
       <button type="button" id="preview" title="Preview capture">

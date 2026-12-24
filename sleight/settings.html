@@ -27,7 +27,7 @@
       <header><h1>Settings</h1><span id="save-state" data-icon="check" role="status">Changes save automatically</span></header>
       <details class="guide">
         <summary data-icon="info">Getting started with Sleight<span data-icon="down"></span></summary>
-        <p>Copy a screenshot or download a file, then click an upload button on a website. Pick a file in Sleight. For several files, review your selection and choose <b>Attach</b>.</p>
+        <p>Copy a screenshot or download a file, then click an upload button on a website. Pick a file in Sleight. For several files, paste each image into the picker, select the thumbnails and choose <b>Attach</b>.</p>
         <p>Choose <b>Browse PC</b> for your computer’s file dialog. You can also hold <kbd>Shift</kbd> when clicking the upload button to skip Sleight.</p>
       </details>
       <p class="note" id="private-note" hidden>Private window. Open settings in a regular window to manage saved files, folders and preview storage.</p>
@@ -65,7 +65,7 @@
             <input type="checkbox" role="switch" name="quickAttach">
           </label>
           <label class="row toggle">
-            <span><b>Show clipboard</b><small>Check for copied files and images when the picker opens.</small></span>
+            <span><b>Show clipboard</b><small>Check for files and images when the picker opens or regains focus. You can always paste more with Ctrl+V.</small></span>
             <input type="checkbox" role="switch" name="showClipboard">
           </label>
           <label class="row toggle">
@@ -98,11 +98,15 @@
             <input type="checkbox" role="switch" name="cachePreviews">
           </label>
           <label class="row toggle">
-            <span><b>Temporary clipboard history</b><small>Keep only files you explicitly save, up to 8 files and 2 MB total. They expire after 30 minutes or when the browser session ends.</small></span>
+            <span><b>Remember images</b><small>Keep compatible clipboard images for up to 30 minutes across uploads on any site. Turning this off deletes automatic copies.</small></span>
+            <input type="checkbox" role="switch" name="autoClips">
+          </label>
+          <label class="row toggle">
+            <span><b>Save individual clipboard files</b><small>Show “Keep for 30 minutes” in the file menu. You choose which files to save.</small></span>
             <input type="checkbox" role="switch" name="rememberClips">
           </label>
           <div class="row">
-            <div><h3>Saved on this device</h3><p>Pins are independent copies. They stay here until you remove them, even if the originals change.</p></div>
+            <div><h3>Saved on this device</h3><p>Clipboard history holds up to 8 files and 2 MB total. Copies expire after 30 minutes or when the session ends. Pins stay until you remove them.</p></div>
           </div>
           <ul id="stored-list" aria-label="Stored items">
             <li><span data-icon="image">Previews</span><small id="previews-count"></small><button class="btn" data-clear="previews" aria-label="Clear cached previews" disabled>Clear</button></li>

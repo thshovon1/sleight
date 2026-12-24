@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Sleight",
-  "description": "Attach clipboard files, captures, pins and recent downloads. Preview, crop, redact or resize images locally before attaching.",
-  "version": "2.0.0",
+  "description": "Paste multiple images, pick recent downloads and reuse pinned files. Preview, crop, redact or resize images locally.",
+  "version": "2.1.0",
   "minimum_chrome_version": "123",
   "icons": {
     "16": "icons/sleight-16.png",

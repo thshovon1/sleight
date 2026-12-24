@@ -1,4 +1,5 @@
 import { claim } from './core/session.js';
+import { ClipboardSession } from './core/clips.js';
 import { Catalog } from './core/catalog.js';
 import { Selection, prepareAttachment } from './core/selection.js';
 import { accepts } from './shared/files.js';
@@ -91,10 +92,11 @@ class Chooser {
   }
 
   refresh() {
-    if (this.prefs.showClipboard) this.catalog.refresh('clipboard');
+    this.clips?.read();
     if (this.prefs.showDownloads) this.catalog.refresh('download');
     if (this.catalog.output) this.catalog.refresh('capture');
-    if (this.#source !== 'recent') this.catalog.refresh(this.#source);
+    if (this.#source === 'history') this.clips?.refreshHistory();
+    else if (this.#source !== 'recent') this.catalog.refresh(this.#source);
   }
 
   reset() {
@@ -107,7 +109,8 @@ class Chooser {
   go(source) {
     this.#source = source;
     this.reset();
-    if (source !== 'recent') this.catalog.refresh(source);
+    if (source === 'history') this.clips?.refreshHistory();
+    else if (source !== 'recent') this.catalog.refresh(source);
   }
 
   async capture() {
@@ -118,22 +121,23 @@ class Chooser {
       throw new Error('The capture is unavailable. Try again or paste a screenshot.');
     }
     this.go('recent');
-    byId('quick').scrollLeft = 0;
-    notify('Capture ready. Select it or choose Edit.');
+    notify('Capture ready. Select it or open its menu to edit.');
   }
 
   import() {
     byId('import-files').click();
   }
 
-  add(files, source) {
-    if (!files.length || this.#busy) return;
-    const added = this.catalog.add(files, source);
+  async add(files, source) {
+    if (!files.length || this.#busy || !this.clips) return;
+    const paste = source === 'clipboard';
+    const added = paste ? await this.clips.paste(files) : this.catalog.add(files, source);
+    if (this.#disposed || !added.length) return;
     this.go('recent');
     const supported = added.filter(item => this.catalog.allowed(item));
     if (supported.length < files.length) {
       notify(supported.length + ' of ' + files.length + ' available for this field. Check file types.', true);
-    } else {
+    } else if (!paste) {
       notify('Choose a file to ' + (this.session.field.multiple ? 'add it to the selection.' : 'continue.'));
     }
   }
@@ -155,12 +159,12 @@ class Chooser {
     applyTheme(next);
     this.gallery.configure(next);
     if (!this.catalog.isAvailable(this.#source, next, chrome.extension.inIncognitoContext)) this.go('recent');
-    for (const [source, key] of [['download', 'showDownloads'], ['clipboard', 'showClipboard'], ['history', 'rememberClips']]) {
-      if (next[key] === previous[key]) continue;
-      if (next[key] && source !== 'history') this.catalog.refresh(source);
-      if (!next[key]) {
-        this.catalog.set(source, []);
-        for (const item of this.selection.items) if (item.source === source) this.selection.remove(item.id);
+    this.clips?.configure(next);
+    if (next.showDownloads !== previous.showDownloads) {
+      if (next.showDownloads) this.catalog.refresh('download');
+      else {
+        this.catalog.set('download', []);
+        for (const item of this.selection.items) if (item.source === 'download') this.selection.remove(item.id);
       }
     }
     this.draw();
@@ -171,14 +175,12 @@ class Chooser {
     const target = byId('destination');
     target.textContent = this.foreign ? field.origin + ' on ' + field.site : this.host;
     target.title = [field.origin, field.label, field.accept, field.multiple ? 'Multiple files' : 'One file'].filter(Boolean).join(' · ');
-    byId('capture').hidden = !this.catalog.output;
     byId('import-files').multiple = field.multiple;
     const close = () => this.session.send('close');
     const attach = () => this.run(() => this.attach());
     byId('close').onclick = close;
     byId('browse').onclick = () => { if (!this.#busy) this.session.send('native'); };
     byId('more').onclick = () => this.run(() => showOptions(this));
-    byId('capture').onclick = () => this.run(() => this.capture());
     byId('attach').onclick = attach;
     byId('review').onclick = () => this.run(() => reviewOrder(this.selection, () => this.gallery.updateTray()));
     byId('clear').onclick = () => {
@@ -201,10 +203,12 @@ class Chooser {
     }
 
     bindKeys({ close, attach, reset: () => this.reset() });
-    bindImports((files, source) => this.add(files, source));
+    bindImports((files, source) => this.add(files, source).catch(error => notify(error.message, true)));
     this.catalog.addEventListener('change', () => this.draw());
     this.session.addEventListener('revealed', () => {
       byId('query').focus({ preventScroll: true });
+      this.clips = new ClipboardSession(this.catalog, this.selection, this.prefs,
+        () => !this.#busy && !this.#disposed && !document.querySelector('dialog[open]'), notify);
       this.refresh();
       this.draw();
     }, { once: true });
@@ -241,6 +245,7 @@ class Chooser {
       clearTimeout(timer);
       chrome.downloads.onChanged.removeListener(change);
       chrome.downloads.onErased.removeListener(refreshDownloads);
+      this.clips?.destroy();
       this.gallery.destroy();
     }, {once: true});
     byId('panel').hidden = false;
