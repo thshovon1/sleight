@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Packages (npm run package)
+/release/
+/*.zip
+
+# Python
+__pycache__/
+
+# Editors and systems
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+*.swp
+
+# Local environment
+.env
+.env.*
