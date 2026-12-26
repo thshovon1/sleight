@@ -40,6 +40,7 @@ body.in .panel { animation: fp-enter 220ms var(--ease-out) both; }
 .menu-item:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }
 
 /* ---------------------------------------------------------------- body */
+body[aria-busy="true"] .main { cursor: progress; }
 .main { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .cols { display: flex; align-items: flex-start; padding: 14px 16px 18px; }
 .col { min-width: 0; }
@@ -113,6 +114,8 @@ body.quiet-focus .cell:has(:focus-visible):not(:hover) .tool { opacity: 0; }
 /* ---------------------------------------------------------------- clipboard */
 .clip-tile { height: 148px; }
 .clip-tile > .thumb { object-fit: contain; }
+.clip-tile .glyph svg { width: 46px; height: 56px; }
+.clip-tile .ext { margin-top: -17px; padding: 1px 6px; font-size: 10.5px; line-height: 16px; }
 .clip-meta { margin: 10px 1px 0; min-width: 0; }
 .clip-meta .name { font-size: 12.5px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .clip-meta .dims { margin-top: 1px; color: var(--text-3); font-variant-numeric: tabular-nums; font-size: 11.5px; }
@@ -129,6 +132,10 @@ body.quiet-focus .cell:has(:focus-visible):not(:hover) .tool { opacity: 0; }
 .clip-empty .ic svg { width: 16px; height: 16px; }
 .clip-empty p { margin: 0; text-wrap: pretty; }
 .clip-empty p + p { color: var(--text-3); font-size: 11.5px; }
+.clip-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+.clip-grid .tile { aspect-ratio: 1 / 1; }
+.clip-grid .tool { top: 5px; right: 5px; }
+.clip-grid .check { top: 5px; left: 5px; }
 .cap-sec { margin-top: 18px; }
 .cap-tile { height: 96px; }
 .cap-tile > .thumb { object-fit: contain; }
