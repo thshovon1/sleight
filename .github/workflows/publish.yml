@@ -45,9 +45,11 @@ jobs:
             if published "$tag"; then echo "$tag is already published"; continue; fi
             flags=(--latest=false)
             if [ "$kind" = prerelease ]; then flags+=(--prerelease); fi
+            # A tag that exists keeps its commit. Naming an older commit as target would need more rights.
+            if ! git ls-remote --exit-code --tags origin "$tag" < /dev/null > /dev/null; then flags+=(--target "$commit"); fi
             folder="../archive/releases/$tag"
             (cd "$folder" && sha256sum --check --quiet ./*.sha256) &&
-              gh release create "$tag" "$folder"/*.zip "$folder"/*.sha256 --target "$commit" \
+              gh release create "$tag" "$folder"/*.zip "$folder"/*.sha256 \
                 --title "$title" --notes-file "$folder/notes.md" "${flags[@]}" < /dev/null ||
               { echo "::error::$tag could not be published"; failed=1; }
           done < ../archive/releases/versions.tsv
