@@ -26,14 +26,18 @@ If you have another copy of Sleight, turn it off so that two pickers don't open.
 To check the download, compare its SHA-256 with the `.sha256` file next to it in the release:
 
 ```powershell
-Get-FileHash .\Sleight-3.0.0.zip -Algorithm SHA256
+Get-FileHash .\Sleight-4.0.0.zip -Algorithm SHA256
 ```
 
 ## Update
 
-1. Back up Sleight's folder.
-2. Replace its contents with the new files, so that `manifest.json` stays at the same path. This keeps your settings and pins.
+1. Copy your current Sleight folder somewhere safe. That copy is your way back.
+2. Empty the original folder and extract the new ZIP into it, so that `manifest.json` stays at the same path. This keeps your settings and pins.
 3. Click **Reload** on Sleight's card, then refresh your tabs.
+
+Don't click **Remove** on the card. That deletes your settings and pins.
+
+**To go back**, empty the folder, copy the saved files into it, click **Reload** and refresh your tabs. 3.0 and 4.0 store data in the same format, so your settings and pins stay.
 
 If photo fields still open as a list, set **Settings → Appearance → File layout** to **Auto**.
 
@@ -49,7 +53,7 @@ A site may start uploading as soon as it receives a file.
 
 ## Clipboard and capture
 
-Images and files you copied appear at the top when the picker opens. While it is open, press <kbd>Ctrl</kbd>+<kbd>V</kbd> to add more. The newest comes first. On Windows, <kbd>Win</kbd>+<kbd>V</kbd> pastes older items if clipboard history is on.
+Images and files you copied appear at the top when the picker opens, and you can attach them right away. While it is open, press <kbd>Ctrl</kbd>+<kbd>V</kbd> to add more. The newest comes first. On Windows, <kbd>Win</kbd>+<kbd>V</kbd> pastes older items if clipboard history is on.
 
 **Remember images**, in the toolbar menu, keeps clipboard images for your next upload. Up to eight files and 2 MiB are kept, for 30 minutes or until the browser closes.
 
@@ -69,7 +73,9 @@ If your browser can recognise text in images, that appears as a separate choice 
 
 ## Check and compare
 
-Press <kbd>Space</kbd> on a file for **Quick Look**. <kbd>←</kbd> and <kbd>→</kbd> change the file, <kbd>Page Up</kbd> and <kbd>Page Down</kbd> change the PDF page, <kbd>+</kbd> and <kbd>-</kbd> zoom, and <kbd>0</kbd> fits the preview.
+Press <kbd>Space</kbd> on a file, or click its eye, to open the **preview** beside your files. Move through the files and it follows. <kbd>Page Up</kbd> and <kbd>Page Down</kbd> turn PDF pages, <kbd>+</kbd> and <kbd>-</kbd> zoom, and <kbd>0</kbd> fits the preview.
+
+Previewing never selects a file. Use **Add to selection** in the preview. The arrows in its corner open the full preview. In a narrow window the preview takes the place of the list.
 
 **More → Review similar files** shows numbered copies next to each other. **Check for exact matches** compares files of the same size. Nothing is deleted or attached.
 
@@ -104,10 +110,12 @@ For a single image, **Edit** has crop, pen, solid redaction, rotation and size c
 |---|---|
 | Arrow keys, <kbd>Home</kbd>, <kbd>End</kbd> | Move between files |
 | <kbd>Enter</kbd> | Choose the focused file |
-| <kbd>Space</kbd> | Quick Look |
+| <kbd>Space</kbd> | Open or close the preview |
+| <kbd>Page Up</kbd>, <kbd>Page Down</kbd> | Turn PDF pages in the preview |
+| <kbd>+</kbd>, <kbd>-</kbd>, <kbd>0</kbd> | Zoom in, zoom out, fit |
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Attach the selection |
 | <kbd>Ctrl</kbd>+<kbd>V</kbd> | Add what you copied |
 | <kbd>/</kbd> | Jump to search |
-| <kbd>Esc</kbd> | Clear the search or close |
+| <kbd>Esc</kbd> | Close the preview, clear the search, then close the picker |
 
 You can give **Capture an area of this page** a shortcut at `chrome://extensions/shortcuts`.

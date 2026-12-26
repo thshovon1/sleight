@@ -41,6 +41,8 @@ npx playwright install chromium
    npm run smoke
    ```
 
+   After a change to the picker, run `npm run browser` too.
+
 5. **Update the docs**: [CHANGELOG.md](CHANGELOG.md) under a new `Unreleased` heading, and the user guide or other docs if behaviour changed.
 
 See [docs/testing.md](docs/testing.md) for what each suite covers.

@@ -5,8 +5,14 @@ Sleight is a Manifest V3 extension in plain JavaScript. The `sleight/` folder is
 | Code | Job |
 |---|---|
 | `bridge/`, `sw.js`, `capture.js` | Notice file fields, open the picker, check sessions, hand over files, capture part of the page |
-| `chooser.js`, `core/` | Coordinate a session: layout, clipboard identity, search, comparison, ordered selection, workspace data |
-| `ui/` | Cards, scrolling, keyboard focus, and the dialogs for editing, search, comparison, preparing and collections |
+| `chooser.js` | Starts a session and connects the parts below. It holds no file logic of its own |
+| `core/clips.js`, `core/clip-merge.js` | Show clipboard files at once, check them two at a time, then decide whether two reads were the same file |
+| `core/catalog.js`, `core/selection.js` | One list of files and one ordered selection. Both keep the original object, so a late refresh can't swap bytes |
+| `core/layout.js`, `ui/pane.js` | The panel's fixed sizes, and whether the preview is beside the list or replaces it |
+| `ui/gallery.js`, `ui/window*.js`, `ui/clip-strip.js`, `ui/cards.js` | Reuse cards, draw only visible rows and keep the rows on screen in place |
+| `ui/steady.js`, `ui/aim.js` | Hold changes back between press and release, and keep the file under the pointer |
+| `ui/inspector*.js`, `media/viewer.js`, `media/view-*.js` | The preview pane and the full preview, which share one renderer |
+| The rest of `core/` and `ui/` | Search, comparison, workspace data, keyboard focus and the dialogs |
 | `sources/` | Clipboard, downloads, connected folders, pins and saved clipboard files |
 | `media/` | Thumbnails, previews, the PDF reader, text extraction and image processing in workers |
 | `shared/`, `popup.*`, `settings.*` | File type rules, preferences, styles, icons, the toolbar menu and settings |
@@ -45,9 +51,10 @@ sequenceDiagram
 
 ## Staying quick
 
-- The picker loads after a click, not with the page.
+- The picker loads after a click, not with the page. Its frame loads while the background worker checks the session. It stays hidden and reads nothing until the session is accepted.
+- Menus, dialogs, the editor, the preview and their styles load on first use.
 - A long list mounts only the visible rows, plus one row on each side.
 - At most two thumbnails load at a time, and one PDF or video. Computers with little memory or two cores load one at a time.
 - Images are resized and converted in workers.
 
-`npm run package` needs only Python. `node tools/benchmark.mjs [folder]` counts the elements that a paste and a search create, and can compare two versions. The numbers for 3.0.0 are in the [release review](release-review.md#rendering-comparison).
+`npm run package` needs only Python. `node tools/benchmark.mjs [folder]` counts the elements that a paste and a search create, and can compare two versions. Times in a real browser come from [`bench/`](../bench/README.md), and the results are in the [release review](release-review.md#speed-compared-with-30). The rules that the clipboard, catalog and preview code follow are in [contracts.md](contracts.md).

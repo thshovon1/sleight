@@ -1,26 +1,21 @@
 <div align="center">
 
-<img src="docs/media/banner.webp" alt="Sleight. Your files, right where the upload button is. The picker shows a pasted screenshot and recent photos, with three selected." width="100%">
+<img src="docs/media/banner.webp" alt="Sleight. Your files, right where the upload button is. The picker shows recent photos with two selected and a third in the preview." width="100%">
 
 <br><br>
 
 [![Download](https://img.shields.io/badge/Download-latest_release-3456db?style=for-the-badge&logo=github&logoColor=white)](https://github.com/thshovon1/sleight/releases/latest)
-[![Version 3.0.0](https://img.shields.io/badge/version-3.0.0-8a6bff?style=for-the-badge)](CHANGELOG.md)
-[![Chrome and Edge 123+](https://img.shields.io/badge/Chrome_and_Edge-123+-20c6d6?style=for-the-badge&logo=googlechrome&logoColor=white)](docs/user-guide.md#install)
-[![MIT License](https://img.shields.io/badge/license-MIT-ff8f7a?style=for-the-badge)](LICENSE)
-
-[![CI](https://github.com/thshovon1/sleight/actions/workflows/ci.yml/badge.svg)](https://github.com/thshovon1/sleight/actions/workflows/ci.yml)
-[![Downloads](https://img.shields.io/github/downloads/thshovon1/sleight/total?style=flat-square&color=3456db)](https://github.com/thshovon1/sleight/releases)
-[![Stars](https://img.shields.io/github/stars/thshovon1/sleight?style=flat-square&color=ff8f7a)](https://github.com/thshovon1/sleight/stargazers)
-[![Last commit](https://img.shields.io/github/last-commit/thshovon1/sleight?style=flat-square&color=8a6bff)](https://github.com/thshovon1/sleight/commits)
+[![Version 4.0.0](https://img.shields.io/badge/version-4.0.0-8a5cf5?style=for-the-badge)](CHANGELOG.md)
+[![Chrome and Edge 123+](https://img.shields.io/badge/Chrome_and_Edge-123+-1fb5cb?style=for-the-badge&logo=googlechrome&logoColor=white)](#-install)
+[![MIT License](https://img.shields.io/badge/license-MIT-f07a64?style=for-the-badge)](LICENSE)
 
 **A better file picker for every website, with nothing sent anywhere.**
 
-[Install](#-install) · [Features](#-features) · [Shortcuts](#%EF%B8%8F-shortcuts) · [Privacy](#-privacy) · [How it works](#-how-it-works) · [User guide](docs/user-guide.md) · [Development](#%EF%B8%8F-development)
+[Install](#-install) · [Features](#-features) · [Speed](#-speed) · [Shortcuts](#%EF%B8%8F-shortcuts) · [Privacy](#-privacy) · [How it works](#-how-it-works) · [User guide](docs/user-guide.md) · [All versions](https://github.com/thshovon1/sleight/releases)
 
 <br>
 
-<img src="docs/media/demo.webp" alt="Live demo: Add photos is clicked, Sleight opens, three photos are picked in order and attached to the page." width="92%">
+<img src="docs/media/demo.webp" alt="Demo: Add photos is clicked, Sleight opens, two photos are picked, a third is previewed and added, and all three are attached to the page." width="92%">
 
 <sub>Recorded with the real extension on a made-up website.</sub>
 
@@ -32,6 +27,17 @@ You take a screenshot or download an invoice, and a minute later a website asks 
 
 **Sleight opens beside the upload button instead.** Your clipboard, recent downloads, pinned files and connected folders are already there, filtered to what the field accepts.
 
+## 🆕 New in 4.0
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/document-dark.webp"><img src="docs/media/document-light.webp" alt="A list of documents with a preview of a PDF report beside it" width="100%"></picture>
+
+- **Preview beside your files.** Press <kbd>Space</kbd> or click the eye. The arrow keys move the preview, and one button adds the file.
+- **Paste and go.** Pasted images appear at once and are ready to attach.
+- **Nothing jumps.** The list keeps one size, so late files never move what you're about to click.
+- **A new design** for the picker, toolbar menu, settings and every dialog, in dark and light.
+
+Same permissions as 3.0, and every 3.0 feature is still there. The [changelog](CHANGELOG.md#400---2026-12-26) has the full list.
+
 ## ✨ Features
 
 <table>
@@ -39,62 +45,65 @@ You take a screenshot or download an invoice, and a minute later a website asks 
 <td width="50%" valign="top">
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/gallery-dark.webp"><img src="docs/media/gallery-light.webp" alt="A gallery of recent photos with three selected in order and an Attach 3 photos button"></picture>
 <h3>🖼️ A gallery for photos</h3>
-Photo fields open as a gallery. Pick files in the order you want and rearrange them in the tray before you attach.
+Photo fields open as a gallery. Pick files in the order you want and rearrange them before you attach.
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/list-dark.webp"><img src="docs/media/list-light.webp" alt="A list of recent documents with thumbnails, sizes and dates"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/list-dark.webp"><img src="docs/media/list-light.webp" alt="A list of recent documents with thumbnails, dates, sizes and types"></picture>
 <h3>📄 A list for documents</h3>
-Document fields open as a list with sizes and dates. PDFs show their first page. You can save a layout for each site.
+Document fields open as a list with dates and sizes. PDFs show their first page. You can save a layout for each site.
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/search-dark.webp"><img src="docs/media/search-light.webp" alt="Searching for coast path finds a PDF and a text file by their contents"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/clipboard-dark.webp"><img src="docs/media/clipboard-light.webp" alt="Three pasted images above the recent downloads, two of them selected"></picture>
+<h3>📋 Your clipboard, collected</h3>
+Paste several images one after another and pick from all of them. Files you copied in a file manager work too.
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/search-dark.webp"><img src="docs/media/search-light.webp" alt="Searching for photos under 100 KB shows six results"></picture>
 <h3>🔎 Search the way you think</h3>
 Try <code>photos under 2 MB</code> or <code>invoice from yesterday</code>. <b>Search inside files</b> finds words in PDFs and text files, on your computer.
 </td>
-<td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/quicklook-dark.webp"><img src="docs/media/quicklook-light.webp" alt="Quick Look showing a PDF page with a bar chart"></picture>
-<h3>👁️ Quick Look</h3>
-Press <kbd>Space</kbd> to check a file before you send it. Move through files with the arrow keys and zoom into images and PDF pages.
-</td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/prepare-dark.webp"><img src="docs/media/prepare-light.webp" alt="A photo compared before and after: 101 KB becomes 34.7 KB as WebP"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/prepare-dark.webp"><img src="docs/media/prepare-light.webp" alt="A photo compared before and after: 79.4 KB becomes 37.9 KB as WebP"></picture>
 <h3>🪄 Prepare a batch</h3>
-Rename, resize, convert and shrink several photos at once, or remove their location data. Compare each result with the original before you use it.
+Rename, resize, convert and shrink several photos at once, or remove their location data. Compare each result with the original first.
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/edit-dark.webp"><img src="docs/media/edit-light.webp" alt="The image editor with crop, pen and redact tools on a screenshot"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/editor-dark.webp"><img src="docs/media/editor-light.webp" alt="The image editor with a black box over an account name in a screenshot"></picture>
 <h3>✂️ Crop, draw and redact</h3>
-Cut a screenshot down to what matters, mark it up, or cover private details with a solid block. Your original file never changes.
+Cut a screenshot down to what matters, mark it up, or cover private details with a solid block. Your original never changes.
 </td>
 </tr>
 </table>
 
 **And also**
 
-- **Clipboard strip.** Paste several images one after another and pick from all of them. Files you copied in a file manager work too.
 - **Capture area.** Drag over part of the page and attach the picture.
 - **Pins and collections.** Keep copies of files you use often, such as a CV or a logo, in named groups.
 - **Connected folders.** Add up to four folders that Sleight can read but never change.
 - **Similar files.** Compare versions side by side and check whether two files are identical.
 - **Your call.** **Browse PC** opens the normal dialog, holding <kbd>Shift</kbd> skips Sleight, and any site can be turned off.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/settings-dark.webp"><img src="docs/media/settings-light.webp" alt="Sleight's settings page with theme, file layout and motion options" width="100%"></picture>
+## ⚡ Speed
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/speed-dark.svg"><img src="docs/media/speed-light.svg" alt="Median times in 3.0 and 4.0. Paste eight images until the first is usable: 107 and 13 ms. Choose a file until Attach stands still: 273 and 64 ms. Open with an image already on the clipboard: 100 and 77 ms. First open in a new browser: 95 and 80 ms. Open again: 56 and 54 ms. Preview another file: 27 and 37 ms." width="100%"></picture>
+
+Both versions ran in turns on the same Linux computer, in the same Chromium, with the same files. Your computer will give other numbers. Opening another preview takes a little longer, because the picker now makes room for the pane. The [release review](docs/release-review.md#speed-compared-with-30) has every measurement, and the [raw data](docs/evidence) is in this repository.
 
 ## 📦 Install
 
 Sleight needs desktop Chrome or Edge 123 or later. It isn't in a web store yet, so you load it yourself.
 
-1. Download **`Sleight-3.0.0.zip`** from the [latest release](https://github.com/thshovon1/sleight/releases/latest) and extract it to a folder you'll keep.
+1. Download **`Sleight-4.0.0.zip`** from the [latest release](https://github.com/thshovon1/sleight/releases/latest) and extract it to a folder you'll keep.
 2. Open `chrome://extensions` or `edge://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the folder that contains `manifest.json`.
 4. To attach recent downloads, open Sleight's **Details** and check that **Allow access to file URLs** is on.
 5. Refresh the tabs you already had open.
 
-**Updating?** Replace the files in the same folder, press **Reload** on Sleight's card, then refresh your tabs. Keeping the folder keeps your settings and pins. The [user guide](docs/user-guide.md#update) has the details.
+**Updating?** Copy your current Sleight folder somewhere safe. Empty the original folder, extract the new ZIP into it, press **Reload** on Sleight's card and refresh your tabs. Your settings and pins stay. Don't press **Remove**, because that deletes them. To go back, put the old files into the same folder and reload. The [user guide](docs/user-guide.md#update) has the details.
 
 ## ⌨️ Shortcuts
 
@@ -102,11 +111,13 @@ Sleight needs desktop Chrome or Edge 123 or later. It isn't in a web store yet, 
 |---|---|
 | Arrow keys | Move between files |
 | <kbd>Enter</kbd> | Choose the focused file |
-| <kbd>Space</kbd> | Quick Look |
+| <kbd>Space</kbd> | Open or close the preview |
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Attach the selected files |
 | <kbd>Ctrl</kbd>+<kbd>V</kbd> | Add what you copied |
 | <kbd>/</kbd> | Jump to search |
-| <kbd>Esc</kbd> | Clear the search or close |
+| <kbd>Page Up</kbd> <kbd>Page Down</kbd> | Turn PDF pages in the preview |
+| <kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd> | Zoom in, zoom out, fit |
+| <kbd>Esc</kbd> | Close the preview, clear the search, then close |
 | <kbd>Shift</kbd>+click on an upload button | Open the system dialog instead |
 
 ## 🔒 Privacy
@@ -144,24 +155,28 @@ More in [docs/architecture.md](docs/architecture.md).
 
 ## 🛠️ Development
 
+[![CI](https://github.com/thshovon1/sleight/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/thshovon1/sleight/actions/workflows/ci.yml)
+
 Sleight is plain JavaScript with no build step. Load the [`sleight/`](sleight) folder as it is. The tests need Node 24, and packaging needs Python 3.
 
 ```bash
 npm ci                            # test tools only, the extension has no npm dependencies
-npm test                          # 188 offline tests
+npm test                          # 348 offline tests
 npx playwright install chromium   # once
-npm run smoke                     # the browser suite, in Chromium
-npm run package                   # release/Sleight-<version>.zip and its SHA-256
+npm run smoke                     # the main browser suite, in Chromium
+npm run browser                   # the longer browser suites
+npm run package                   # the release ZIPs and their SHA-256 files
 ```
 
 | Folder | What's inside |
 |---|---|
 | [`sleight/`](sleight) | The extension, exactly as it ships |
-| [`tests/`](tests) | Offline tests and the browser suite |
-| [`tools/`](tools) | Packaging, release notes, icons and a benchmark |
-| [`docs/`](docs) | [User guide](docs/user-guide.md), [privacy](docs/privacy.md), [architecture](docs/architecture.md), [testing](docs/testing.md) |
+| [`tests/`](tests) | Offline tests and the browser suites |
+| [`bench/`](bench) | Browser benchmarks, the leak check and the screenshot tool |
+| [`tools/`](tools) | Packaging, release notes and icons |
+| [`docs/`](docs) | [User guide](docs/user-guide.md), [privacy](docs/privacy.md), [architecture](docs/architecture.md), [testing](docs/testing.md), [release review](docs/release-review.md) |
 
-The automated tests run on Linux with a made-up page. Windows, Edge and live websites still need the [checks by hand](docs/testing.md#checks-by-hand), so try new versions with files that don't matter first. [Known limitations](docs/known-limitations.md) are listed too.
+The automated tests run on Linux with made-up pages. Chrome and Edge on Windows, and live websites, still need the [checks by hand](docs/testing.md#checks-by-hand), so try a new version with files that don't matter first. [Known limitations](docs/known-limitations.md) are listed too.
 
 Bug reports and ideas are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), and report security problems privately as described in [SECURITY.md](SECURITY.md).
 
@@ -173,7 +188,7 @@ Sleight is released under the [MIT License](LICENSE).
 
 <div align="center">
 <br>
-<a href="https://github.com/thshovon1/sleight/stargazers"><img src="https://img.shields.io/badge/Like_it%3F-Leave_a_star-3456db?style=for-the-badge&logo=github&logoColor=white" alt="Leave a star"></a>
+<a href="https://github.com/thshovon1/sleight/releases/latest"><img src="https://img.shields.io/badge/Get_Sleight-latest_release-3456db?style=for-the-badge&logo=github&logoColor=white" alt="Get the latest release"></a>
 <br><br>
 <sub>Made by <a href="https://github.com/thshovon1">thshovon1</a></sub>
 </div>
