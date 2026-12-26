@@ -17,4 +17,11 @@ A rewrite. Sleight now runs straight from the `sleight/` folder as plain JavaScr
 - Embedded fields from another site ask you to confirm the destination.
 - The permissions are the same as in 1.4.1.
 
-**Install:** unzip `Sleight-2.0.0.zip` and load the folder at `chrome://extensions` with **Load unpacked**.
+### Downloads
+
+| File | What it is |
+|---|---|
+| `Sleight-2.0.0.zip` | The extension. Unzip it, then open `chrome://extensions` or `edge://extensions`, turn on **Developer mode** and choose **Load unpacked** |
+| `Sleight-2.0.0-Developer.zip` | The extension with its tests, tools and release review |
+
+Each ZIP has a `.sha256` file to check the download against. All changes are in the [changelog](https://github.com/thshovon1/sleight/blob/main/CHANGELOG.md).

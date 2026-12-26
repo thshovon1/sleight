@@ -12,4 +12,10 @@
 - `npm run media` rebuilds the README pictures from the real extension (`test/e2e/media.spec.ts`, `scripts/make-media.mjs`).
 - Regression tests for all three sizing fixes. Each one fails on 1.4.0 and passes now in a headed run with classic scrollbars.
 
-**Install:** unzip `sleight-1.4.1.zip` and load the folder at `chrome://extensions` with **Load unpacked**.
+### Downloads
+
+| File | What it is |
+|---|---|
+| `sleight-1.4.1.zip` | The extension. Unzip it, then open `chrome://extensions` or `edge://extensions`, turn on **Developer mode** and choose **Load unpacked** |
+
+Each ZIP has a `.sha256` file to check the download against. All changes are in the [changelog](https://github.com/thshovon1/sleight/blob/main/CHANGELOG.md).

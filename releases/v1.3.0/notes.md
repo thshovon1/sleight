@@ -5,4 +5,10 @@
 
 - **Framepick is now Sleight**, with a new "Pick a card" icon. Updating in place keeps your settings, including the sites you turned off.
 
-**Install:** unzip `sleight-1.3.0.zip` and load the folder at `chrome://extensions` with **Load unpacked**.
+### Downloads
+
+| File | What it is |
+|---|---|
+| `sleight-1.3.0.zip` | The extension. Unzip it, then open `chrome://extensions` or `edge://extensions`, turn on **Developer mode** and choose **Load unpacked** |
+
+Each ZIP has a `.sha256` file to check the download against. All changes are in the [changelog](https://github.com/thshovon1/sleight/blob/main/CHANGELOG.md).

@@ -20,4 +20,10 @@
 - Attaching a large copied file no longer crashes the page's renderer: the bytes are copied in 8 MB parts first.
 - Copied folders, and files moved or deleted since they were copied, are left out instead of failing on attach.
 
-**Install:** unzip `sleight-1.4.0.zip` and load the folder at `chrome://extensions` with **Load unpacked**.
+### Downloads
+
+| File | What it is |
+|---|---|
+| `sleight-1.4.0.zip` | The extension. Unzip it, then open `chrome://extensions` or `edge://extensions`, turn on **Developer mode** and choose **Load unpacked** |
+
+Each ZIP has a `.sha256` file to check the download against. All changes are in the [changelog](https://github.com/thshovon1/sleight/blob/main/CHANGELOG.md).
