@@ -60,6 +60,13 @@ async function checkQuickLook(frame) {
   const names = await frame.locator('#files .filename').allTextContents();
   const text = new Map(samples.map(sample => [sample.name, sample.buffer.toString()]));
   await frame.locator('#files .pick').first().press('Space');
+  const pane = frame.locator('#inspector');
+  await pane.locator('pre').filter({hasText:text.get(names[0])}).waitFor();
+  await frame.locator('#files .pick').first().press('ArrowDown');
+  await pane.locator('pre').filter({hasText:text.get(names[1])}).waitFor();
+  await frame.locator('#files .pick').nth(1).press('ArrowUp');
+  await pane.locator('pre').filter({hasText:text.get(names[0])}).waitFor();
+  await pane.getByRole('button', {name:'Open full preview'}).click();
   const dialog = frame.locator('dialog.preview-dialog');
   for (const [index, key] of [[0, null], [1, 'ArrowRight'], [0, 'ArrowLeft']]) {
     if (key) await dialog.locator('.preview-stage').press(key);
@@ -69,6 +76,9 @@ async function checkQuickLook(frame) {
   }
   await dialog.locator('.preview-stage').press('Escape');
   await dialog.waitFor({state:'detached'});
+  assert.equal(await pane.isVisible(), true, 'closing the full preview also closed the pane');
+  await frame.locator('#files .pick').first().press('Escape');
+  await pane.waitFor({state:'hidden'});
   assert.equal(await frame.locator('#tray').isVisible(), false, 'preview selected a file');
 }
 
@@ -155,18 +165,6 @@ async function checkLongList(page) {
   const first = tile(frame, 'sample-0.txt');
   await first.waitFor();
   assert.ok(await frame.locator('#files .pick').count() < 40, 'offscreen results stayed mounted');
-  // The panel grows to fit a new list, and a key pressed in that moment can lose its place
-  // (docs/known-limitations.md). Wait until the size has been steady for a while.
-  await frame.evaluate(() => new Promise(resolve => {
-    const view = document.getElementById('scroll');
-    let height = view.clientHeight, since = performance.now();
-    const check = now => {
-      if (view.clientHeight !== height) [height, since] = [view.clientHeight, now];
-      if (now - since > 400) resolve();
-      else requestAnimationFrame(check);
-    };
-    requestAnimationFrame(check);
-  }));
   await first.press('End');
   await frame.locator('.pick:focus').filter({hasText:'sample-119.txt'}).waitFor();
   await frame.locator('.pick:focus').press('Home');
@@ -251,7 +249,7 @@ async function run(context) {
   console.log('PASS showPicker and Browse PC');
   await events.evaluate(el => { el.textContent = ''; });
   await checkMultiple(page);
-  console.log('PASS Quick Look, content search, layouts, ordered selection and input/change sequence');
+  console.log('PASS preview pane, Quick Look, content search, layouts, ordered selection and input/change sequence');
   await checkPreparedCopies(page);
   console.log('PASS review order, batch rename, original preservation and copy bytes');
   await checkLongList(page);

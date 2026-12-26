@@ -8,7 +8,8 @@ const map = {
   arrowRight:'ArrowRight',external:'ExternalLink',keyboard:'Keyboard',refresh:'RefreshCw',plus:'Plus',save:'Save',
   info:'Info',alert:'TriangleAlert',copy:'Copy',history:'History',grip:'GripVertical',enter:'CornerDownLeft',clock:'Clock',
   sun:'Sun',moon:'Moon',monitor:'Monitor',rotate:'RotateCw',undo:'Undo2',redo:'Redo2',crop:'Crop',minus:'Minus',
-  zoom:'ZoomIn',arrowUp:'ArrowUp',lock:'LockKeyhole',sort:'ArrowDownWideNarrow',convert:'Replace',chevronLeft:'ChevronLeft'
+  zoom:'ZoomIn',arrowUp:'ArrowUp',lock:'LockKeyhole',sort:'ArrowDownWideNarrow',convert:'Replace',chevronLeft:'ChevronLeft',
+  expand:'Maximize2'
 };
 const entries=Object.entries(map).map(([label, name])=>{
   if(!icons[name]) throw Error(name);

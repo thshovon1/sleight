@@ -1,50 +1,53 @@
 .workspace {
-  width:min(410px, calc(100vw - 24px)); max-width:none; padding:0;
-  max-height:calc(100vh - 24px); font-size:13px; box-shadow:var(--shadow);
+  width:min(410px,calc(100vw - 24px)); max-width:none; max-height:calc(100vh - 24px);
+  padding:0; overflow:hidden; border-radius:var(--radius); font-size:13.5px;
 }
-.workspace[open] {display:flex;flex-direction:column}
-.ws-header,.ws-row,.ws-collection,.ws-open,.ws-editor {
-  display:flex;align-items:center;gap:8px;
-}
+.workspace[open] {display:flex; flex-direction:column; animation:workspace-in .14s var(--ease)}
+@keyframes workspace-in {from {opacity:0; transform:translateY(4px)}}
+.ws-header,.ws-row,.ws-collection,.ws-open,.ws-editor {display:flex; align-items:center; gap:8px}
 .ws-header,.ws-row {justify-content:space-between}
-.ws-header {padding:12px 14px 10px 18px;border-bottom:1px solid var(--line)}
-.ws-header h2 {font-size:16px;font-weight:625;letter-spacing:-.02em}
-.ws-body {overflow:auto;min-height:0;overscroll-behavior:contain}
-.ws-site,.ws-list {padding:12px 18px 16px}
+.ws-header {flex:none; padding:9px 8px 9px 16px; border-bottom:1px solid var(--line)}
+.ws-header h2 {font-size:15px; font-weight:620; letter-spacing:-.01em}
+.ws-body {min-height:0; overflow:auto; overscroll-behavior:contain}
+.ws-site,.ws-list {padding:12px 16px 14px}
 .ws-site {border-bottom:1px solid var(--line)}
-.ws-host,.ws-file,.ws-name-label {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ws-host {font-weight:600;color:var(--ink);margin-bottom:7px}
-.ws-file,.ws-list h3 {font-size:14px;font-weight:600}
-.ws-row {min-height:35px;font-weight:525}
-.ws-row .ghost {margin-right:-8px;padding:0 7px}
-.ws-note {font-size:12px;color:var(--muted);line-height:1.5;margin:3px 0 9px}
-.ws-collection {gap:2px;padding:1px 0}
-.ws-open,.ws-member {padding:9px 6px;flex:1;min-width:0;border-radius:8px;text-align:left;cursor:pointer}
+.ws-host,.ws-file,.ws-name-label {display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.ws-host,.ws-file,.ws-list h3 {font-size:14px; font-weight:600}
+.ws-host {margin-bottom:4px}
+.ws-row {min-height:40px; font-weight:520}
+.ws-row .ghost {margin-right:-8px; padding:0 8px}
+.ws-note {font-size:12.5px; line-height:1.5; color:var(--muted); margin:2px 0 9px}
+.ws-collection {gap:2px}
+.ws-open,.ws-member {flex:1; min-width:0; min-height:40px; padding:0 8px; margin-left:-8px; border-radius:8px; text-align:left; cursor:pointer}
+.ws-member {margin-right:-8px}
 .ws-open svg,.ws-open small {color:var(--muted)}
-.ws-open small {margin-left:auto;font-variant-numeric:tabular-nums;font-size:12px}
+.ws-open .ws-name-label {font-size:14px; font-weight:560}
+.ws-open small {margin-left:auto; font-size:12.5px; font-variant-numeric:tabular-nums}
 .ws-open:hover,.ws-member:hover {background:var(--surface)}
-.ws-open:focus-visible {outline-offset:0}
+.ws-open:focus-visible {outline-offset:-2px}
 .ws-editor {margin-top:8px}
 .ws-name,.ws-row select {
-  border:1px solid var(--border);border-radius:8px;padding:0 9px;
-  background:var(--surface);height:32px;
+  height:34px; padding:0 10px; border:1px solid var(--control); border-radius:8px; background:var(--surface);
 }
-.ws-name {min-width:0;flex:1}
-.ws-row select {cursor:pointer}
-.ws-row input {flex:none;cursor:pointer;width:17px;height:17px;margin:0}
+.ws-name {flex:1; min-width:0; font-size:14px}
+.ws-name::placeholder {color:var(--subtle)}
+.ws-editor .btn {height:34px}
+.ws-row select,.ws-row input {cursor:pointer}
+.ws-row input {flex:none; width:16px; height:16px; margin:0}
+/* The same switch as Settings. An outline is off and a filled track is on. */
 .ws-row input[role=switch] {
-  appearance:none;position:relative;width:36px;height:21px;
-  background:var(--subtle);border-radius:12px;transition:background .14s var(--ease);
+  appearance:none; width:36px; height:20px; border:1.5px solid var(--control); border-radius:20px;
+  transition:background-color .14s var(--ease);
 }
 .ws-row input[role=switch]::after {
-  content:"";position:absolute;left:3px;top:3px;background:white;
-  border-radius:50%;height:15px;width:15px;transition:transform .14s var(--ease);
+  content:""; display:block; width:12px; height:12px; margin:2.5px; border-radius:50%;
+  background:var(--control); transition:transform .14s var(--ease);
 }
-.ws-row input[role=switch]:checked {background:var(--primary)}
-.ws-row input[role=switch]:checked::after {transform:translateX(15px)}
-.ws-status:not(:empty) {color:var(--ink);padding:10px 18px;border-top:1px solid var(--line)}
-.ws-status.error {color:var(--danger)}
+.ws-row input[role=switch]:checked {background:var(--primary); border-color:var(--accent)}
+.ws-row input[role=switch]:checked::after {transform:translateX(16px); background:var(--on-primary)}
+.ws-status:not(:empty) {flex:none; padding:10px 16px; border-top:1px solid var(--line); color:var(--text)}
+.ws-status.error:not(:empty) {color:var(--danger)}
 @media(forced-colors:active) {
-  .ws-row input[role=switch] {appearance:auto}
+  .ws-row input[role=switch] {appearance:auto; border:0}
   .ws-row input[role=switch]::after {content:none}
 }

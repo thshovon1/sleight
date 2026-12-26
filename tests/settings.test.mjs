@@ -225,3 +225,33 @@ test('unsupported pages and unavailable service workers leave the site control h
     assert.ok(elements['site-state'].textContent);
   }
 });
+
+test('every settings switch is named by its title and described by its explanation', () => {
+  const html = read('settings.html');
+  const switches = [...html.matchAll(/<input type="checkbox" role="switch" name="(\w+)" ([^>]*)>/g)];
+  assert.equal(switches.length, 7);
+  for (const [,name,attributes] of switches) {
+    assert.equal(attributes, `aria-labelledby="${name}-label" aria-describedby="${name}-hint"`);
+    assert.match(html, new RegExp(`<b id="${name}-label">[^<]+</b><small id="${name}-hint">[^<]+</small>`));
+  }
+});
+
+test('a held key can neither confirm nor dismiss a settings question', async t => {
+  t.mock.method(globalThis,'setTimeout', () => 0);
+  const {elements} = await start('settings',{privateMode:true});
+  const press = (key, repeat) => {
+    const event = Object.assign(new Event('keydown',{cancelable:true}),{key,repeat});
+    elements.confirm.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  assert.deepEqual(['Enter','Escape','Tab'].map(key => press(key,true)),[true,true,false]);
+  assert.deepEqual(['Enter','Escape'].map(key => press(key,false)),[false,false]);
+});
+
+test('the toolbar popup opens with its own styles and loads the preview on request', () => {
+  const styles = [...read('popup.html').matchAll(/rel="stylesheet" href="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(styles,['shared/base.css','popup.css']);
+  const source = read('popup.js');
+  assert.match(source,/loadStyle\(new URL\('\.\/media\/preview\.css'/);
+  assert.doesNotMatch(source,/^import .*(?:media|sources)\//m);
+});

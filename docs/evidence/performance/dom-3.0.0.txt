@@ -1,0 +1,12 @@
+Sleight 3.0.0 · 400 photos · 40 mounted cards · mock DOM, no layout or thumbnail decoding
+┌─────────┬───────────────────┬──────────┬─────────┐
+│ (index) │ action            │ retained │ created │
+├─────────┼───────────────────┼──────────┼─────────┤
+│ 0       │ 'Paste one image' │ 40       │ 23      │
+│ 1       │ 'Search p'        │ 40       │ 0       │
+│ 2       │ 'Search ph'       │ 40       │ 0       │
+│ 3       │ 'Search pho'      │ 40       │ 0       │
+│ 4       │ 'Search phot'     │ 40       │ 0       │
+│ 5       │ 'Search photo'    │ 40       │ 0       │
+└─────────┴───────────────────┴──────────┴─────────┘
+New elements over five search renders: 0

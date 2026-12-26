@@ -1,0 +1,52 @@
+/* The shared surface for menus, questions, order review and progress. */
+.sheet {
+  width:min(378px,calc(100vw - 24px)); max-width:none; max-height:calc(100vh - 24px);
+  padding:0; overflow:hidden; border-radius:var(--radius);
+}
+.sheet[open] {display:flex; flex-direction:column; animation:sheet-in .14s var(--ease)}
+@keyframes sheet-in {from {opacity:0; transform:translateY(4px)}}
+.sheet-head,.order-row,.sheet-option,.sheet-keys div {display:flex; align-items:center}
+.sheet-head {flex:none; justify-content:space-between; gap:8px; padding:9px 8px 9px 16px; border-bottom:1px solid var(--line)}
+/* Two lines keep the end of a name, where versions and extensions are. */
+.sheet-head h2,.order-title {display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; min-width:0; overflow:hidden; overflow-wrap:anywhere}
+.sheet-head h2 {font-size:15px; line-height:20px; font-weight:620; letter-spacing:-.01em}
+.sheet-body {min-height:0; overflow:auto; overscroll-behavior:contain; padding:6px}
+.sheet p {font-size:13px; color:var(--muted); padding:6px 10px 10px; overflow-wrap:anywhere}
+.sheet-body > .btn {display:flex; width:calc(100% - 12px); height:36px; margin:8px 6px 6px}
+
+.sheet-option {width:100%; min-height:36px; gap:12px; padding:8px 10px; border-radius:8px; text-align:left; font-size:14px; overflow-wrap:anywhere}
+.sheet-option:hover,.sheet-option:focus-visible {background:var(--hover)}
+.sheet-option:focus-visible {outline-offset:-2px}
+.sheet-option svg {color:var(--muted)}
+.sheet-option.danger,.sheet-option.danger svg {color:var(--danger)}
+
+.sheet:has(.order-list) {width:min(480px,calc(100vw - 24px))}
+.order-list {list-style:none; margin:0; padding:0}
+.order-row {gap:4px; min-height:44px; padding:4px 4px 4px 8px; border-radius:8px}
+.order-row:hover,.order-row:focus-within {background:var(--surface)}
+.order-number {display:grid; place-items:center; flex:none; min-width:20px; height:20px; margin-right:6px; border-radius:50%; background:var(--primary); color:var(--on-primary); font-size:12px; font-weight:630; font-variant-numeric:tabular-nums}
+.order-title {flex:1; font-size:14px; line-height:19px; font-weight:560; unicode-bidi:isolate}
+.order-row small {margin:0 4px; font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap}
+
+.sheet-keys {margin:0; padding:0 10px 6px; font-size:14px}
+.sheet-keys div {justify-content:space-between; gap:16px; min-height:38px}
+.sheet-keys div + div {border-top:1px solid var(--line)}
+.sheet-keys dd {display:flex; flex:none; gap:4px; margin:0}
+.sheet-keys kbd {min-width:24px; padding:1px 7px; border:1px solid var(--border); border-radius:5px; background:var(--surface); text-align:center; font:12px/1.6 system-ui}
+
+/* Reading and preparing report progress the same way. */
+.sheet progress,.prepare progress {display:block; appearance:none; width:100%; height:5px; border:0; border-radius:3px; background:var(--line); overflow:hidden}
+.sheet progress::-webkit-progress-bar,.prepare progress::-webkit-progress-bar {background:var(--line)}
+.sheet progress::-webkit-progress-value,.prepare progress::-webkit-progress-value {border-radius:3px; background:var(--accent)}
+.sheet.indexing {padding:16px}
+.indexing p {padding:0 0 12px; font-variant-numeric:tabular-nums}
+.indexing .cancel {align-self:flex-end; margin-top:12px}
+
+@media(max-width:380px) {
+  .sheet-head {padding-left:12px}
+  .order-row small {display:none}
+}
+@media(forced-colors:active) {
+  .order-number {border:1px solid ButtonText}
+  .sheet progress,.prepare progress {appearance:auto; height:auto}
+}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { downloads, readClipboard, fromFiles, readCapture } from '../sleight/sources/inputs.js';
+import { downloads, readClipboard, fromFiles, readCapture, verifyClips } from '../sleight/sources/inputs.js';
 
 const download = (id, filename, props) => ({
   id, filename, state: 'complete', fileSize: 4, endTime: '2026-01-01T10:00:00Z', ...props,
@@ -122,7 +122,7 @@ test('legacy clipboard probe handles multiple files, then releases normal paste'
   assert.equal(paste(files), true);
 });
 
-test('modern fallback ignores text, retains screenshot IDs and reports access denial', async () => {
+test('modern fallback ignores text, identifies screenshots by content and reports access denial', async t => {
   globalThis.window = new EventTarget();
   globalThis.document = {execCommand() {throw new Error('Unsupported')}, hasFocus: () => true};
   let data = 'same';
@@ -130,12 +130,27 @@ test('modern fallback ignores text, retains screenshot IDs and reports access de
     {types: ['text/plain']},
     {types: ['image/png'], getType: async () => new Blob([data])},
   ]};
+  const digest = t.mock.method(crypto.subtle, 'digest');
   const [item] = await readClipboard();
   assert.match(item.name, /^Screenshot /);
   assert.equal(await (await item.load()).text(), data);
-  assert.equal((await readClipboard())[0].id, item.id);
+  assert.equal(item.pending, true);
+  assert.equal(item.identity, undefined);
+  const [again] = await readClipboard();
+  assert.notEqual(again.id, item.id, 'a read never claims an identity by itself');
+  assert.equal(again.refreshSlot, item.refreshSlot);
+  assert.equal(digest.mock.callCount(), 0);
+  const key = item.id;
+  await verifyClips([item]);
+  await verifyClips([again]);
+  assert.equal(item.id, key);
+  assert.match(item.identity, /^clipboard:[0-9a-f]{64}:image\.png:0$/);
+  assert.equal(again.identity, item.identity);
+  assert.equal('refreshSlot' in item, false);
   data = 'diff';
-  assert.notEqual((await readClipboard())[0].id, item.id);
+  const [changed] = await readClipboard();
+  await verifyClips([changed]);
+  assert.notEqual(changed.identity, item.identity);
   navigator.clipboard.read = async () => {throw new Error('Denied')};
   await assert.rejects(readClipboard(), /Ctrl\+V/);
   assert.equal(paste([]), true);
@@ -208,4 +223,56 @@ test('failed materialization can be retried and does not poison previews', async
   assert.equal(await item.load({maxBytes: original.size}), original);
   assert.equal(await (await item.load()).text(), 'sample');
   assert.equal(stream.mock.callCount(), 2);
+});
+
+test('clipboard identity keeps the released format, including names that are not valid UTF-16', async () => {
+  const bytes = 'letter';
+  const hex = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(bytes))).toString('hex');
+  const items = fromFiles(['ছবি 1%.png', 'twin.png', 'twin.png'].map(name =>
+    new File([bytes], name, {type:'image/png', lastModified:5})), 'clipboard');
+  items[0].sourceName = 'bad\ud800.png';
+  await verifyClips(items);
+  assert.deepEqual(items.map(item => item.identity), [
+    'clipboard:' + hex + ':bad%EF%BF%BD.png:0',
+    'clipboard:' + hex + ':twin.png:0',
+    'clipboard:' + hex + ':twin.png:1',
+  ]);
+  assert.ok(items.every(item => item.clipKey === hex));
+  const [bangla] = fromFiles([new File([bytes], 'ছবি 1%.png', {type:'image/png', lastModified:5})], 'clipboard');
+  await verifyClips([bangla]);
+  assert.equal(bangla.identity, 'clipboard:' + hex + ':' + encodeURIComponent('ছবি 1%.png') + ':0');
+});
+
+test('cancelled verification assigns no identity and leaves nothing pending', async t => {
+  const files = ['a', 'b', 'c'].map(name => new File([name], name + '.png', {type:'image/png', lastModified:5}));
+  const items = fromFiles(files, 'clipboard');
+  const hold = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  const digest = t.mock.method(crypto.subtle, 'digest', async () => {
+    started.resolve();
+    await hold.promise;
+    return new ArrayBuffer(32);
+  });
+  const controller = new AbortController();
+  const work = verifyClips(items, {signal: controller.signal});
+  await started.promise;
+  controller.abort();
+  assert.ok(items.every(item => item.pending === false), 'cancelling must not wait for a stuck file');
+  hold.resolve();
+  await work;
+  assert.ok(items.every(item => !item.clipKey && !item.identity));
+  assert.ok(digest.mock.callCount() <= 2);
+  assert.equal(await (await items[2].load()).text(), 'c');
+});
+
+test('only images wait for an identity, and refused ones are never read', async t => {
+  const picture = new File(['x'], 'x.png', {type:'image/png', lastModified:5});
+  const note = new File(['x'], 'x.txt', {type:'text/plain', lastModified:5});
+  const streams = [picture, note].map(file => t.mock.method(file, 'stream'));
+  const items = fromFiles([picture, note], 'clipboard');
+  assert.deepEqual(items.map(item => item.pending), [true, false]);
+  assert.equal('pending' in fromFiles([picture])[0], false);
+  await verifyClips(items, {allowed: () => false});
+  assert.deepEqual(items.map(item => item.pending), [false, false]);
+  assert.ok(streams.every(stream => stream.mock.callCount() === 0));
 });

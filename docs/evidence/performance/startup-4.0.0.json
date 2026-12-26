@@ -1,0 +1,47 @@
+{
+  "version": "4.0.0",
+  "htmlBytes": 4873,
+  "eagerJs": {
+    "count": 28,
+    "bytes": 165907,
+    "files": {
+      "chooser.js": 17617,
+      "ui/gallery.js": 13990,
+      "sources/inputs.js": 13334,
+      "media/thumbs.js": 12295,
+      "core/catalog.js": 11512,
+      "core/workspace.js": 9577,
+      "shared/glyphs.js": 9557,
+      "ui/window.js": 8979,
+      "ui/cards.js": 7928,
+      "core/search.js": 6636,
+      "core/clips.js": 6436,
+      "ui/keyboard.js": 5753,
+      "shared/files.js": 5608,
+      "core/selection.js": 5328,
+      "ui/window-tiles.js": 3846,
+      "core/clip-merge.js": 3137,
+      "core/session.js": 3090,
+      "ui/clip-strip.js": 3057,
+      "ui/steady.js": 2828,
+      "ui/aim.js": 2765,
+      "shared/prefs.js": 2472,
+      "media/thumb-cache.js": 2231,
+      "core/layout.js": 1725,
+      "ui/empty.js": 1719,
+      "ui/pane.js": 1333,
+      "core/watch.js": 1299,
+      "ui/elements.js": 950,
+      "shared/icons.js": 905
+    }
+  },
+  "linkedCss": {
+    "count": 2,
+    "bytes": 18752,
+    "files": {
+      "ui/chooser.css": 15241,
+      "shared/base.css": 3511
+    }
+  },
+  "total": 189532
+}

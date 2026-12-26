@@ -1,44 +1,17 @@
-import { accepts, category, canEdit, formatSize } from '../shared/files.js';
-import { icon } from '../shared/icons.js';
+import { category, formatSize } from '../shared/files.js';
 import { createThumbnails } from '../media/thumbs.js';
-import { byId, element, button, tool } from './elements.js';
+import { Aim } from './aim.js';
+import { Cards, setText } from './cards.js';
+import { ClipStrip } from './clip-strip.js';
+import { byId, button } from './elements.js';
+import { emptyState, pasteKey } from './empty.js';
 import { ResultWindow } from './window.js';
 import { Tiles, allowReorder } from './window-tiles.js';
 
-const pasteKey = /Mac/.test(navigator.platform) ? '⌘V' : 'Ctrl+V';
-const pasteHint = /^Win/.test(navigator.platform) ? 'Win+V for history' : pasteKey + ' to add more';
-const dates = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
-const emptyLabels = {
-  recent: ['No matching files yet', 'Add files from this computer or paste a file here.'],
-  pinned: ['Pin a file for next time', 'In Recent, open a file’s menu and choose Pin a copy.'],
-  history: ['No saved clipboard files', 'Temporary copies appear here for up to 30 minutes.'],
-  folder: ['No files available', 'Connect or reauthorize a folder in Settings.'],
-};
-
-function art(tile, thumbs, size) {
-  const { item } = tile;
-  const kind = category(item);
-  const symbol = icon(item.locked ? 'lock' : kind, size);
-  symbol.classList.add(kind);
-  const visual = element('span', 'visual kind-' + kind, symbol);
-  tile.visual = visual;
-  if (['image', 'video', 'pdf'].includes(kind)) thumbs.observe(visual, item);
-  if (kind !== 'image' && size > 24 && !item.locked) {
-    const suffix = item.name.match(/\.([a-z0-9]{1,6})$/i)?.[1];
-    if (suffix) visual.append(element('span', 'ext', suffix.toUpperCase()));
-  }
-  return visual;
-}
-
-function metadata(item, field, hint, rows) {
-  const detail = element('span', 'detail', formatSize(item.size));
-  if (!accepts(field.accept, item)) detail.append(element('em', '', ' · Convert'));
-  else if (item.source === 'edit') detail.append(element('em', '', ' · Edited'));
-  else if (hint) detail.append(element('em', '', ' · ' + hint));
-  if (rows && item.time) detail.append(' · ' + dates.format(item.time));
-  if (item.folderName) detail.append(' · ' + item.folderName);
-  return detail;
-}
+// A few pixels of scrolling still count as looking at the newest files.
+const TOP = 4;
+const indexOf = (items, id) => items.findIndex(item => item.id === id);
+const edge = (node, side) => node.getBoundingClientRect()[side];
 
 function attachmentLabel(items) {
   const kind = items.length && category(items[0]);
@@ -50,39 +23,71 @@ function attachmentLabel(items) {
 
 export class Gallery {
   #thumbs;
+  #prioritized = false;
   #window;
+  #aim;
   #cards;
   #quick;
+  #clips;
   #stack;
-  #view;
-  #strip;
+  #view = { quick: [], items: [] };
   #noticeKey;
+  #emptyKey;
   #order = new Map();
+  #unseen = new Set();
+  #current = null;
+  #leaving = null;
+  #indented;
+  // The person asked for new results, so the next render starts at the top.
+  #fromTop = true;
 
   constructor(catalog, selection, actions, prefs) {
     this.catalog = catalog;
     this.selection = selection;
     this.actions = actions;
     this.#thumbs = createThumbnails({cache: prefs.cachePreviews});
-    const release = tile => this.#thumbs.unobserve?.(tile.visual);
-    this.#cards = new Tiles(tile => this.#card(tile), release);
-    this.#quick = new Tiles(tile => tile.mode === 'strip' ? this.#thumbnail(tile) : this.#single(tile), release);
+    const release = tile => this.#thumbs.unobserve(tile.visual);
+    const cards = new Cards(catalog, actions, (visual, item) => this.#thumbs.observe(visual, item));
+    this.#cards = new Tiles(tile => cards.result(tile), release);
+    this.#quick = new Tiles(tile => tile.mode === 'strip' ? cards.clip(tile) : cards.single(tile), release);
     this.#stack = new Tiles(tile => {
-      const visual = art(tile, this.#thumbs, 16);
+      const visual = cards.art(tile, 16);
       visual.dataset.item = tile.item.id;
       return visual;
     }, release);
-    this.#window = new ResultWindow(byId('scroll'), byId('files'), byId('load-more'),
-      (start, end) => this.#paint(start, end));
+    const scroll = byId('scroll');
+    this.#aim = new Aim(scroll, node => this.#owner(node), item => actions.focused(item));
+    this.#clips = new ClipStrip(this.#quick, this.#aim, item => this.#chosen(item), this.#offerFresh);
+    this.#window = new ResultWindow(scroll, byId('files'), byId('load-more'), {
+      paint: (start, end) => this.#aim.preserve(() => this.#paint(start, end), this.#tile),
+      keep: () => indexOf(this.#view.items, this.#current ?? this.#aim.last),
+      resized: () => this.#clips.show(this.#current ?? this.#aim.last),
+      above: [byId('quick'), byId('notice'), byId('files-title')],
+    });
+    scroll.addEventListener('scroll', this.#offerFresh, { passive: true });
+    byId('fresh').onclick = () => this.#showNewest();
     allowReorder(byId('stack'), selection, () => this.updateTray());
     this.configure(prefs);
   }
 
-  get resultCount() { return this.#view?.items.length ?? 0; }
-  get clipCount() { return this.#view?.quick.length ?? 0; }
+  get resultCount() { return this.#view.items.length; }
+  get visibleItems() { return [...this.#view.quick, ...this.#view.items]; }
 
-  get visibleItems() {
-    return this.#view ? [...this.#view.quick, ...this.#view.items] : [];
+  // Pressing a button outside the results takes focus away from the tile the
+  // person was on. While it is still listed, that tile remains their place.
+  get focusedItem() {
+    const id = this.#aim.focused?.item.id ?? this.#aim.last;
+    return this.visibleItems.find(item => item.id === id);
+  }
+
+  #tile = id => this.#quick.records.get(id) ?? this.#cards.records.get(id);
+  #chosen(item) { return this.#order.get(this.catalog.choice(item).id); }
+
+  #owner(node) {
+    for (; node; node = node.parentElement) {
+      const tile = this.#quick.owner(node) ?? this.#cards.owner(node);
+      if (tile) return tile;
+    }
   }
 
   configure(prefs) {
@@ -92,7 +97,9 @@ export class Gallery {
       this.#stack.clear();
       this.#thumbs.destroy();
       this.#thumbs = createThumbnails({ cache: prefs.cachePreviews });
+      this.#thumbs.prioritize(this.#prioritized);
     }
+    if (this.prefs?.view !== prefs.view) this.#window.invalidate();
     this.prefs = prefs;
     for (const view of ['grid', 'list']) byId(view).setAttribute('aria-pressed', String(view === prefs.view));
     byId('files').classList.toggle('rows', prefs.view === 'list');
@@ -101,146 +108,77 @@ export class Gallery {
     }
   }
 
-  reset() { this.#window.reset(); }
+  reset() {
+    this.#window.reset();
+    this.#unseen.clear();
+    this.#fromTop = true;
+  }
 
   destroy() {
+    this.#aim.destroy();
     this.#window.destroy();
     this.#thumbs.destroy();
+    byId('scroll').removeEventListener('scroll', this.#offerFresh);
+    byId('fresh').onclick = null;
   }
 
-  #picker(tile, style, ...children) {
-    const { item } = tile;
-    const label = item.name + ' · ' + formatSize(item.size);
-    const pick = button(style, label, () => this.actions.pick(this.catalog.choice(tile.item)), ...children);
-    pick.addEventListener('keydown', event => {
-      if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
-      if (event.key !== ' ' && event.key.toLowerCase() !== 'p') return;
-      event.preventDefault();
-      if (!event.repeat) this.actions.preview(tile.item);
-    });
-    pick.addEventListener('contextmenu', event => {
-      event.preventDefault();
-      this.actions.options(tile.item);
-    });
-    tile.pick = pick;
-    return pick;
+  thumbnail(item) { return this.#thumbs.peek(item); }
+
+  prioritize(on) {
+    this.#prioritized = on;
+    this.#thumbs.prioritize(on);
   }
 
-  #badge(tile, style = 'check') {
-    const badge = element('span', style);
-    badge.setAttribute('aria-hidden', 'true');
-    if (!this.catalog.field.multiple) badge.append(icon('check', 14));
-    tile.badge = badge;
-    return badge;
+  // Call before removing a file on request. Focus then goes to its neighbor.
+  // A file that disappears by itself never moves focus onto another one.
+  leaving(item) { this.#leaving = item.id; }
+
+  setCurrent(item) {
+    this.#current = item?.id ?? null;
+    this.#markAll();
   }
 
-  #mark({pick, item, badge}) {
-    const id = this.catalog.choice(item).id;
+  reveal(id, { focus = false } = {}) {
+    const clip = this.#quick.records.get(id);
+    const index = clip ? -1 : indexOf(this.#view.items, id);
+    if (!clip && index < 0) return false;
+    if (clip) clip.node.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    else this.#window.at(index);
+    if (focus) this.#aim.focus(this.#tile(id).pick);
+    return true;
+  }
+
+  #mark(tile) {
+    const { pick, item, badge, node } = tile;
+    const { id } = this.catalog.choice(item);
     if (pick.dataset.item !== id) pick.dataset.item = id;
     const order = this.#order.get(id);
     const state = String(!!order);
     if (pick.getAttribute('aria-pressed') !== state) pick.setAttribute('aria-pressed', state);
-    if (this.catalog.field.multiple) {
-      const number = order ? String(order) : '';
-      if (badge.textContent !== number) badge.textContent = number;
-    }
+    if (this.catalog.field.multiple) setText(badge, order ? String(order) : '');
+    const current = item.id === this.#current;
+    if (Boolean(tile.current) === current) return;
+    tile.current = current;
+    node.classList.toggle('current', current);
+    if (current) pick.setAttribute('aria-current', 'true');
+    else pick.removeAttribute('aria-current');
   }
 
-  #card(tile) {
-    const { item, hint } = tile;
-    const rows = tile.mode === 'list';
-    const name = element('bdi', 'filename', item.name);
-    const detail = metadata(item, this.catalog.field, hint, rows);
-    const pick = this.#picker(tile, 'pick', art(tile, this.#thumbs, rows ? 22 : 33),
-      this.#badge(tile), element('span', 'info', name, detail));
-    const actions = element('div', 'actions');
-    if (!item.locked) actions.append(tool('eye', 'Preview ' + item.name, () => this.actions.preview(tile.item)));
-    actions.append(tool('more', 'Options for ' + item.name, () => this.actions.options(tile.item)));
-    const entry = element('div', 'entry', pick, actions);
-    entry.dataset.kind = category(item);
-    return entry;
-  }
-
-  #single(tile) {
-    const { item } = tile;
-    const title = { capture: 'Captured area', history: 'Saved image', clipboard: 'Clipboard' }[item.source];
-    const heading = element('span', 'quick-title', title);
-    if (item.source === 'clipboard' && category(item) === 'image') {
-      heading.append(element('small', 'paste-hint', pasteHint));
-    }
-    const size = item.width ? item.width + ' × ' + item.height : item.name;
-    const sub = size + ' · ' + formatSize(item.size);
-    const choose = this.#picker(tile, 'quick-choose', art(tile, this.#thumbs, 21),
-      element('span', '', heading, element('span', 'quick-sub', sub)), this.#badge(tile, 'quick-box'));
-    const tools = element('div', 'quick-actions');
-    if (canEdit(item)) {
-      const edit = accepts(this.catalog.field.accept, item) ? 'Edit' : 'Convert';
-      tools.append(button('btn ghost', edit + ' ' + item.name, () => this.actions.edit(tile.item),
-        icon('edit', 16), element('span', '', edit)));
-    }
-    tools.append(tool('more', title + ' options', () => this.actions.options(tile.item)));
-    return element('div', 'quick-row', choose, tools);
-  }
-
-  #thumbnail(tile) {
-    const { item } = tile;
-    const choose = this.#picker(tile, 'quick-choose', art(tile, this.#thumbs, 21), this.#badge(tile));
-    const source = {capture: 'Capture', history: 'Saved image', clipboard: 'Clipboard image'}[item.source];
-    const convert = accepts(this.catalog.field.accept, item) ? '' : ' · Convert';
-    const label = source + ' · ' + choose.title + convert;
-    choose.setAttribute('aria-label', label);
-    choose.title = label;
-    if (item.source !== 'clipboard') choose.append(element('span', 'clip-source', icon(item.source, 12)));
-    const more = tool('more', 'Options for ' + label, () => this.actions.options(tile.item));
-    return element('div', 'clip', choose, element('div', 'actions', more));
-  }
-
-  #renderQuick(items) {
-    const root = byId('quick');
-    root.hidden = !items.length;
-    if (items.length < 2) {
-      this.#strip = null;
-      return this.#quick.sync(root, items, 'single');
-    }
-    if (!this.#strip) {
-      const count = element('span');
-      const label = element('div', 'clip-label', element('strong', '', 'Clipboard', count),
-        element('small', '', pasteKey + ' to add'));
-      const strip = element('div', 'clip-strip');
-      root.replaceChildren(element('div', 'clip-row', label, strip));
-      this.#strip = { count, strip };
-    }
-    const { count, strip } = this.#strip;
-    if (count.textContent !== String(items.length)) count.textContent = String(items.length);
-    if (this.#quick.records.keys().next().value !== items[0].id) strip.scrollLeft = 0;
-    this.#quick.sync(strip, items, 'strip');
-  }
-
-  #empty(source, filtered, view) {
-    const [title, reason] = emptyLabels[source];
-    const blank = element('div', 'empty');
-    if (view.loading) return element('div', 'empty', 'Loading files…');
-    if (view.error) return element('div', 'empty', icon('alert'), view.error,
-      button('btn', 'Try again', this.actions.refresh, 'Try again'));
-    if (filtered) return element('div', 'empty', icon('search'), 'No files match the search and filter.',
-      button('btn', 'Clear filters', this.actions.reset, 'Clear filters'));
-    const more = view.excluded ? 'This field accepts ' + this.catalog.field.accept.slice(0, 100) + '.' : reason;
-    blank.append(icon(source === 'pinned' ? 'pin' : 'folder', 22), element('b', '', title), more);
-    if (source === 'folder') blank.append(button('btn', 'Manage folders', this.actions.settings, 'Manage folders'));
-    if (source === 'recent') blank.append(button('btn', 'Add files', this.actions.import, icon('plus', 16), 'Add files'));
-    return blank;
-  }
-
-  #paint(start, end) {
-    const {items, hints} = this.#view;
-    const grid = byId('files');
-    const focused = document.activeElement;
-    const id = focused?.dataset?.item;
-    this.#cards.sync(grid, items.slice(start, end), this.prefs.view, hints);
+  #markAll() {
     for (const tile of this.#cards.records.values()) this.#mark(tile);
-    if (id && focused !== document.activeElement) {
-      this.#cards.records.get(id)?.pick.focus({preventScroll: true});
+    for (const tile of this.#quick.records.values()) this.#mark(tile);
+  }
+
+  // Name the section only where two sections meet, or a search narrowed it.
+  #title(source, filtered, { quick, items }) {
+    let text = '';
+    if (filtered && items.length) text = items.length === 1 ? '1 result' : items.length + ' results';
+    else if (source === 'recent' && quick.length && items.length) {
+      text = items.every(item => item.source === 'download') ? 'Downloads' : 'Files';
     }
+    const title = byId('files-title');
+    title.hidden = !text;
+    if (text) setText(title, text);
   }
 
   #notice(locked, pasteFallback) {
@@ -256,47 +194,152 @@ export class Gallery {
     if (locked) notice.append(button('btn', 'Open extension settings', this.actions.access, 'Enable access'));
   }
 
+  #renderEmpty(source, filtered, view) {
+    const key = [source, filtered, view.loading, view.error, view.excluded > 0, view.quick.length > 0].join();
+    if (key === this.#emptyKey) return;
+    this.#window.update(0);
+    this.#emptyKey = key;
+    const { actions, catalog: { field: { accept } } } = this;
+    byId('files').replaceChildren(emptyState({ source, filtered, accept, view, actions }));
+  }
+
+  #paint(start, end) {
+    const { items, hints } = this.#view;
+    this.#cards.sync(byId('files'), items.slice(start, end), this.prefs.view, hints);
+    for (const tile of this.#cards.records.values()) this.#mark(tile);
+    const { lead } = this.#window;
+    const first = lead && !start ? this.#cards.records.get(items[0]?.id)?.node : undefined;
+    if (this.#indented && this.#indented !== first) this.#indented.style.gridColumnStart = '';
+    if (first) first.style.gridColumnStart = String(lead + 1);
+    this.#indented = first;
+  }
+
+  // The tile to hold still while files arrive above it. Nobody is aiming at
+  // anything in an untouched list, so there new files simply come first.
+  #anchor() {
+    const scroll = byId('scroll');
+    if (this.#fromTop || !scroll.clientHeight) return null;
+    const { items } = this.#view;
+    const top = edge(scroll, 'top');
+    const inView = ({ node }) => edge(node, 'bottom') > top && edge(node, 'top') < top + scroll.clientHeight;
+    const scrolled = scroll.scrollTop > 0;
+    const { hovered, focused } = this.#aim;
+    let tile = hovered;
+    if (!tile && focused && inView(focused) && (scrolled || this.#cards.records.has(focused.item.id))) tile = focused;
+    if (!tile && scrolled) tile = [...this.#cards.records.values()].find(inView);
+    if (!tile) return null;
+    const index = indexOf(items, tile.item.id);
+    return { id: tile.item.id, index, cell: index + this.#window.lead, top: edge(tile.node, 'top') };
+  }
+
+  #renderResults(anchor) {
+    const { items } = this.#view;
+    this.#emptyKey = null;
+    if (!anchor) return this.#window.update(items.length);
+    let { lead } = this.#window;
+    if (anchor.index >= 0) {
+      const found = indexOf(items, anchor.id);
+      // When the file itself is gone, hold the one that took its cell.
+      anchor.index = found < 0 ? Math.min(anchor.index, items.length - 1) : found;
+      const columns = this.#window.columns || 1;
+      lead = ((anchor.cell - anchor.index) % columns + columns) % columns;
+    }
+    this.#window.update(items.length, { lead, exact: true });
+  }
+
+  #restore(anchor) {
+    const node = this.#tile(anchor.id)?.node;
+    if (node) this.#window.shift(edge(node, 'top') - anchor.top);
+    else if (anchor.index >= 0) {
+      this.#window.shift(edge(byId('scroll'), 'top') + this.#window.offset(anchor.index) - anchor.top);
+    }
+  }
+
   render() {
     const source = this.actions.source();
     const query = byId('query').value.trim();
     const kind = byId('kind').value;
-    const focus = document.activeElement?.dataset?.item;
-    const view = this.catalog.view(source, query, kind);
-    this.#view = view;
+    const filtered = Boolean(query) || kind !== 'all';
+    const previous = this.#view;
+    const anchor = this.#anchor();
+    const view = this.#view = this.catalog.view(source, query, kind);
+    const stranded = this.#aim.preserve(() => {
+      this.#clips.render(view.quick, !this.#fromTop && byId('scroll').clientHeight > 0);
+      this.#notice(view.locked, source === 'recent' && this.catalog.error('clipboard'));
+      this.#title(source, filtered, view);
+      if (view.items.length) this.#renderResults(anchor);
+      else this.#renderEmpty(source, filtered, view);
+      if (anchor) this.#restore(anchor);
+    }, this.#tile);
     for (const tab of byId('tabs').children) {
       const active = String(tab.dataset.source === source);
       if (active !== tab.getAttribute('aria-pressed')) tab.setAttribute('aria-pressed', active);
     }
     byId('kind').parentElement.classList.toggle('active', kind !== 'all');
-    this.#renderQuick(view.quick);
-    this.#notice(view.locked, source === 'recent' && this.catalog.error('clipboard'));
-    this.#window.update(view.items.length);
-    if (!view.items.length) {
-      const empty = view.quick.length && !view.error && !view.loading
-        ? element('div', 'empty', 'Drop files here or paste another file.',
-          button('btn', 'Add files', this.actions.import, icon('plus', 16), 'Add files'))
-        : this.#empty(source, query || kind !== 'all', view);
-      byId('files').replaceChildren(empty);
-    }
     this.updateTray();
-    if (focus && document.activeElement?.dataset?.item !== focus) {
-      const tile = this.#quick.records.get(focus) || this.#cards.records.get(focus);
-      tile?.pick.focus({preventScroll: true});
+    this.#settleFocus(previous, stranded);
+    this.#trackFresh(previous.quick);
+    this.#fromTop = false;
+  }
+
+  #settleFocus(previous, stranded) {
+    const { parked } = this.#aim;
+    const { visibleItems } = this;
+    const listed = id => indexOf(visibleItems, id) >= 0;
+    const leaving = this.#leaving;
+    if (!listed(leaving)) this.#leaving = null;
+    const gone = parked && !listed(parked.id);
+    if (gone) this.#aim.parked = null;
+    if (!gone && !stranded) return;
+    const next = gone && parked.id === leaving && this.#neighbor(previous, parked.id);
+    this.#aim.focus(next || byId('query'));
+  }
+
+  #neighbor(previous, id) {
+    const { quick, items } = this.#view;
+    const clip = quick[Math.min(indexOf(previous.quick, id), quick.length - 1)];
+    if (clip) return this.#tile(clip.id).pick;
+    return this.#window.at(Math.max(0, Math.min(indexOf(previous.items, id), items.length - 1)));
+  }
+
+  // A clip that arrived out of sight is announced instead of shown.
+  #trackFresh(previous) {
+    const { quick } = this.#view;
+    for (const id of this.#unseen) if (indexOf(quick, id) < 0) this.#unseen.delete(id);
+    for (const { id, source } of quick) {
+      if (!this.#fromTop && source !== 'history' && indexOf(previous, id) < 0) this.#unseen.add(id);
     }
+    this.#offerFresh();
+  }
+
+  #offerFresh = () => {
+    const button = byId('fresh');
+    if (!this.#unseen.size && button.hidden) return;
+    if (byId('scroll').scrollTop <= TOP && this.#clips.offset <= TOP) this.#unseen.clear();
+    const { size } = this.#unseen;
+    button.hidden = !size;
+    if (size) setText(button.querySelector('span'), size === 1 ? 'New clipboard item' : size + ' new clipboard items');
+  };
+
+  #showNewest() {
+    this.reset();
+    this.render();
+    this.#clips.start();
+    this.#aim.focus(this.#tile(this.#view.quick[0]?.id)?.pick ?? byId('query'));
   }
 
   updateTray() {
     const { items, size, bytes } = this.selection;
     this.#order = new Map(items.map((item, i) => [item.id, i + 1]));
-    for (const tile of this.#cards.records.values()) this.#mark(tile);
-    for (const tile of this.#quick.records.values()) this.#mark(tile);
+    this.#markAll();
     byId('tray').hidden = !size;
+    byId('idle').hidden = Boolean(size);
     this.#stack.sync(byId('stack'), items.slice(0, 3), 'stack');
     if (!size) return;
     for (const {visual} of this.#stack.records.values()) visual.draggable = size > 1;
-    byId('count').textContent = size + ' selected';
-    byId('total').textContent = formatSize(bytes);
+    setText(byId('count'), size + ' selected');
+    setText(byId('total'), formatSize(bytes));
     byId('review').setAttribute('aria-label', 'Review ' + size + ' selected, ' + formatSize(bytes));
-    byId('attach').querySelector('span').textContent = attachmentLabel(items);
+    setText(byId('attach').querySelector('span'), attachmentLabel(items));
   }
 }

@@ -1,0 +1,229 @@
+{
+  "version": "4.0.0",
+  "engine": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "mode": {
+    "headless": true,
+    "deviceScaleFactor": 1,
+    "viewport": [
+      1280,
+      800
+    ],
+    "automaticSources": false
+  },
+  "host": {
+    "os": "linux",
+    "release": "6.18.44-fc-v5705",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "ramGiB": 16
+  },
+  "units": "ms, double requestAnimationFrame proxy, no OS clipboard; worker already active",
+  "initial": {
+    "readyMs": 91.599853515625,
+    "pasteMs": 35.299999999813735,
+    "selectionMs": 30.600000000558794,
+    "bytes": 14144914
+  },
+  "summary": {
+    "readyMs": {
+      "n": 30,
+      "p50": 79.89990234375,
+      "p95": 81.199951171875,
+      "worst": 97.2998046875
+    },
+    "pasteMs": {
+      "n": 30,
+      "p50": 28.899999999441206,
+      "p95": 37.89999999944121,
+      "worst": 38.299999999813735
+    },
+    "selectionMs": {
+      "n": 30,
+      "p50": 32.799999999813735,
+      "p95": 41,
+      "worst": 41.299999999813735
+    }
+  },
+  "runs": [
+    {
+      "readyMs": 77.099853515625,
+      "pasteMs": 34.90000000037253,
+      "selectionMs": 29.40000000037253,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 62.2998046875,
+      "pasteMs": 28.90000000037253,
+      "selectionMs": 31.299999999813735,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 80.19970703125,
+      "pasteMs": 35.10000000055879,
+      "selectionMs": 29.5,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 80.5,
+      "pasteMs": 38.299999999813735,
+      "selectionMs": 27.700000000186265,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 80.099853515625,
+      "pasteMs": 21.899999999441206,
+      "selectionMs": 36.299999999813735,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 80.5,
+      "pasteMs": 28.899999999441206,
+      "selectionMs": 32.299999999813735,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 78.7001953125,
+      "pasteMs": 25.200000000186265,
+      "selectionMs": 31.5,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 79.89990234375,
+      "pasteMs": 31.40000000037253,
+      "selectionMs": 34.799999999813735,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 79.599853515625,
+      "pasteMs": 32.89999999944121,
+      "selectionMs": 41,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 79.800048828125,
+      "pasteMs": 24.700000000186265,
+      "selectionMs": 32,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 79.699951171875,
+      "pasteMs": 25.100000000558794,
+      "selectionMs": 32.799999999813735,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 63.599853515625,
+      "pasteMs": 19.40000000037253,
+      "selectionMs": 32.89999999944121,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 79.599853515625,
+      "pasteMs": 28.200000000186265,
+      "selectionMs": 32.59999999962747,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 79.89990234375,
+      "pasteMs": 25.799999999813735,
+      "selectionMs": 29.399999999441206,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 79.400146484375,
+      "pasteMs": 29.800000000745058,
+      "selectionMs": 33.39999999944121,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 80.7998046875,
+      "pasteMs": 32.89999999944121,
+      "selectionMs": 37.200000000186265,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 81.199951171875,
+      "pasteMs": 34.5,
+      "selectionMs": 33.60000000055879,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 97.2998046875,
+      "pasteMs": 32.09999999962747,
+      "selectionMs": 39.10000000055879,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 80.2998046875,
+      "pasteMs": 25.899999999441206,
+      "selectionMs": 29.800000000745058,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 79.900146484375,
+      "pasteMs": 31,
+      "selectionMs": 34.09999999962747,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 79.699951171875,
+      "pasteMs": 29,
+      "selectionMs": 36.09999999962747,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 80.699951171875,
+      "pasteMs": 25.700000000186265,
+      "selectionMs": 41.299999999813735,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 63.2998046875,
+      "pasteMs": 25.59999999962747,
+      "selectionMs": 33.39999999944121,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 80.800048828125,
+      "pasteMs": 25.299999999813735,
+      "selectionMs": 35.5,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 79.499755859375,
+      "pasteMs": 34.700000000186265,
+      "selectionMs": 33.5,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 80.7998046875,
+      "pasteMs": 37.89999999944121,
+      "selectionMs": 30.5,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 81.099853515625,
+      "pasteMs": 26.600000000558794,
+      "selectionMs": 32.700000000186265,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 63.900146484375,
+      "pasteMs": 23.799999999813735,
+      "selectionMs": 29.799999999813735,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 64.2998046875,
+      "pasteMs": 22.40000000037253,
+      "selectionMs": 34.39999999944121,
+      "bytes": 14144914
+    },
+    {
+      "readyMs": 80.7998046875,
+      "pasteMs": 34.89999999944121,
+      "selectionMs": 31.90000000037253,
+      "bytes": 14144914
+    }
+  ],
+  "errors": []
+}

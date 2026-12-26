@@ -23,23 +23,26 @@ test('adaptive layouts respect upload formats, filters, and manual overrides', (
     assert.equal(layoutFor(accept,'pdf'),'list');
     assert.equal(layoutFor(accept,'video','list'),'list');
   }
-  assert.ok(pickerHeight('grid',400,8) <= 650);
-  assert.ok(pickerHeight('grid',1,3) > pickerHeight('grid',1,0));
+  // One height for a window, whatever the sources return and whenever they do.
+  assert.equal(pickerHeight(900),596);
+  assert.equal(pickerHeight(480),464);
 });
 
-test('picker size events are coalesced, clamped, and restored after a preview', () => {
-  const heights = [];
-  const port = {postMessage: ({height}) => heights.push(height)};
-  const session = new Session(port, {}, 700);
+test('picker size events are coalesced, clamped, and restored after a dialog', () => {
+  const sizes = [];
+  const port = {postMessage: ({height,pane}) => sizes.push([height,pane])};
+  const session = new Session(port, {}, 700, 1280);
   session.resize();
-  session.fit(425);
-  session.fit(425);
+  session.resize();
   session.resize(true);
-  session.fit(500);
-  session.receive({type:'viewport',height:480});
+  session.pane(true);
+  session.receive({type:'viewport',height:480,width:1280});
   session.resize(false);
-  session.receive({type:'viewport',height:900});
-  assert.deepEqual(heights,[556,425,684,464,500]);
+  session.receive({type:'viewport',height:900,width:1280});
+  session.receive({type:'viewport',height:901,width:1290});
+  session.pane(false);
+  assert.deepEqual(sizes,[[596,false],[684,false],[684,true],[464,true],[596,true],[596,false]]);
+  assert.equal(session.fit,undefined,'file counts must not resize the panel');
 });
 
 test('one catalog update applies hundreds of copies in order and preserves capture cleanup', async () => {

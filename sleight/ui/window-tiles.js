@@ -21,10 +21,17 @@ function orderChildren(parent, nodes) {
 
 export class Tiles {
   records = new Map();
+  #nodes = new WeakMap();
 
   constructor(build, release) {
     this.build = build;
     this.release = release;
+  }
+
+  // The live tile that was built as this node, never a recycled one.
+  owner(node) {
+    const tile = this.#nodes.get(node);
+    return tile && this.records.get(tile.item.id) === tile ? tile : undefined;
   }
 
   clear() {
@@ -45,6 +52,7 @@ export class Tiles {
       } else {
         tile = { item, mode, hint };
         tile.node = this.build(tile);
+        this.#nodes.set(tile.node, tile);
       }
       next.set(item.id, tile);
     }

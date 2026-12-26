@@ -1,0 +1,24 @@
+== browser.sources.mjs downloads
+PASS downloads · downloads attach in the chosen order with verified bytes
+PASS downloads · files on another computer are contacted only when someone asks for them
+PASS downloads · without file access downloads lead to the setting, and other files still work
+exit code 0
+== browser.sources.mjs history
+PASS history · an opted-in image is offered again in the next picker
+PASS history · an expired image is gone from the picker and from storage
+exit code 0
+== browser.sources.mjs privacy
+PASS privacy · a private window shows no saved file, offers no saving and stores nothing
+exit code 0
+== browser.sources.mjs display
+PASS display · reduced motion removes every transition and animation
+PASS display · displays at 125, 150 and 200 percent take real clicks and attach in order
+PASS display · classic scrollbars keep both edges aligned and stay uncovered
+exit code 0
+== browser.sources.mjs folders
+PASS folders · four connected folders at their limit list, search and attach exact bytes
+PASS folders · a folder disconnected meanwhile hands over nothing and says why
+exit code 0
+== browser.sources.mjs capture
+PASS capture · a captured area returns to the same picker, attaches its pixels and leaves no copy
+exit code 0

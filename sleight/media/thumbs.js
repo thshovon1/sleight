@@ -17,6 +17,16 @@ function mediaKind(file) {
   if (type.startsWith('video/')) return 'video';
 }
 
+function eligible(item) {
+  if (item.locked || item.networkShare || !item.size) return;
+  const kind = mediaKind(item);
+  return kind && item.size <= limits[kind] ? kind : undefined;
+}
+
+// A name, size and date never identify a file on their own. The catalog ID with
+// its revision does, so a refreshed listing keeps the work already finished.
+const generation = item => item.id && [item.id, item.time, item.size, item.revision].join(':');
+
 function storageKey(item, cache) {
   if (!cache || item.source !== 'download' || item.incognito ||
       !Number.isInteger(item.downloadId) || !item.time || !item.size) return null;
@@ -114,8 +124,27 @@ export function createThumbnails({ cache = true } = {}) {
   let targets = new WeakMap();
   let pdf, idle;
   let active = 0;
-  let heavy = false;
+  let heavy = null;
+  let demand = false;
   let destroyed = false;
+
+  const diskKey = (item, kind) => kind === 'image' && storageKey(item, persist);
+  // Weak identities prevent a cached preview from retaining its source file.
+  const ownIdentity = (item, key) => key || generation(item) || identities.get(item);
+  const sharedIdentity = item => item.clipKey && 'sha256:' + item.clipKey;
+
+  // A digest can arrive after its tile was drawn. Equal digests mean equal
+  // bytes, so finished work moves to the key that every copy of a clip shares.
+  function identify({ item, key }) {
+    const own = ownIdentity(item, key);
+    const shared = sharedIdentity(item);
+    if (!shared || pending.has(own)) return own;
+    if (memory.has(own)) {
+      if (!memory.has(shared)) memory.set(shared, memory.get(own));
+      memory.delete(own);
+    }
+    return shared;
+  }
 
   // Never prefetch non-image sources. Margins on the scroll container let
   // adjacent rows begin loading only after actual visible work has settled.
@@ -159,8 +188,11 @@ export function createThumbnails({ cache = true } = {}) {
     const { controller, members } = job;
     const { signal } = controller;
     const timer = setTimeout(() => controller.abort(), kind === 'image' ? 16_000 : 8_000);
+    // A source can take its time to notice. The deadline has no more use.
+    signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
     try {
       const preview = memory.get(identity) || await produce(first, signal);
+      if (heavy === job) heavy = null;
       if (signal.aborted || !preview?.blob?.size || preview.blob.size > MAX_THUMB) return;
       if (key && !preview.key && !memory.has(identity)) {
         savePreview({ ...preview, key, dl: item.downloadId, used: Date.now() }).catch(() => {});
@@ -184,7 +216,7 @@ export function createThumbnails({ cache = true } = {}) {
       for (const task of members) {
         if (targets.get(task.element) === task) targets.delete(task.element);
       }
-      if (kind !== 'image') heavy = false;
+      if (heavy === job) heavy = null;
       active--;
       pump();
     }
@@ -199,9 +231,11 @@ export function createThumbnails({ cache = true } = {}) {
 
   function schedule(queue) {
     for (const task of queue) {
-      const { identity, kind } = task;
+      const { kind } = task;
+      const identity = task.identity = identify(task);
+      const poster = kind !== 'image' && !memory.has(identity);
       let job = pending.get(identity);
-      if (!job && (active >= concurrency || (heavy && kind !== 'image'))) continue;
+      if (!job && (active >= concurrency || (poster && (heavy || demand)))) continue;
       detach(task);
       if (!task.element.isConnected) {
         targets.delete(task.element);
@@ -212,8 +246,8 @@ export function createThumbnails({ cache = true } = {}) {
         task.job = job;
       } else {
         active++;
-        if (kind !== 'image') heavy = true;
-        job = { controller: new AbortController(), members: new Set([task]) };
+        job = { identity, controller: new AbortController(), members: new Set([task]) };
+        if (poster) heavy = job;
         pending.set(identity, job);
         task.job = job;
         run(task, job);
@@ -225,13 +259,45 @@ export function createThumbnails({ cache = true } = {}) {
   function pump() {
     if (destroyed) return;
     schedule(visible);
-    if (!active && nearby.size && !idle) {
+    if (!demand && !active && nearby.size && !idle) {
       const start = () => {
         idle = null;
-        if (!destroyed && !active && !visible.size) schedule(nearby);
+        if (!destroyed && !demand && !active && !visible.size) schedule(nearby);
       };
       idle = globalThis.requestIdleCallback ? requestIdleCallback(start) : setTimeout(start, 100);
     }
+  }
+
+  // Observing again reports the current position, so a tile that scrolled away
+  // in the meantime does not hold up the ones on screen.
+  function postpone(job) {
+    if (!job || job.controller.signal.aborted) return;
+    const waiting = [...job.members];
+    job.members.clear();
+    pending.delete(job.identity);
+    job.controller.abort();
+    for (const task of waiting) {
+      task.job = null;
+      viewport.observe(task.element);
+    }
+  }
+
+  // While a requested preview loads, only light work for visible tiles goes on.
+  // A PDF poster paints on this thread and may hold it back for eight seconds,
+  // so it stops at once and starts over afterwards.
+  function prioritize(on) {
+    if (destroyed || demand === Boolean(on)) return;
+    demand = Boolean(on);
+    if (demand) postpone(heavy);
+    else pump();
+  }
+
+  // The finished thumbnail, if there is one. Never reads or reorders anything.
+  function peek(item) {
+    const kind = eligible(item);
+    if (!kind) return null;
+    const own = ownIdentity(item, diskKey(item, kind));
+    return (memory.get(own) || memory.get(sharedIdentity(item)))?.blob ?? null;
   }
 
   function unobserve(element) {
@@ -239,24 +305,22 @@ export function createThumbnails({ cache = true } = {}) {
     if (!task) return;
     detach(task);
     targets.delete(element);
-    const { job, identity } = task;
+    const { job } = task;
     if (!job) return;
     job.members.delete(task);
     if (!job.members.size) {
-      pending.delete(identity);
+      if (pending.get(job.identity) === job) pending.delete(job.identity);
       job.controller.abort();
     }
   }
 
   function observe(element, item) {
     unobserve(element);
-    if (destroyed || item.locked || item.networkShare || !item.size) return;
-    const kind = mediaKind(item);
-    if (!kind || item.size > limits[kind]) return;
-    const key = kind === 'image' && storageKey(item, persist);
-    // Weak identities prevent a cached preview from retaining its source file.
-    if (!key && !identities.has(item)) identities.set(item, Symbol());
-    targets.set(element, { element, item, kind, key, identity: key || identities.get(item) });
+    const kind = eligible(item);
+    if (destroyed || !kind) return;
+    const key = diskKey(item, kind);
+    if (!ownIdentity(item, key)) identities.set(item, Symbol());
+    targets.set(element, { element, item, kind, key });
     if (kind === 'image') ahead?.observe(element);
     viewport.observe(element);
   }
@@ -284,5 +348,5 @@ export function createThumbnails({ cache = true } = {}) {
     pdf?.stop();
   }
 
-  return { observe, unobserve, reset, destroy };
+  return { observe, unobserve, peek, prioritize, reset, destroy };
 }

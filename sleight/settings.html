@@ -12,7 +12,7 @@
 <body>
   <div class="layout">
     <aside>
-      <a class="brand" href="#top"><img src="icons/glyph.svg" alt="" width="36" height="36">Sleight</a>
+      <a class="brand" href="#top"><img src="icons/glyph.svg" alt="" width="25" height="25">Sleight</a>
       <nav aria-label="Settings">
         <a href="#appearance" data-icon="sun" aria-current="location">Appearance</a>
         <a href="#files" data-icon="folder">Files &amp; access</a>
@@ -29,7 +29,7 @@
         <summary data-icon="info">Getting started with Sleight<span data-icon="down"></span></summary>
         <p>Copy a screenshot or download a file, then click an upload button on a website. Pick a file in Sleight. For several files, paste each image into the picker, select the thumbnails and choose <b>Attach</b>.</p>
         <p>Choose <b>Browse PC</b> for your computer’s file dialog. You can also hold <kbd>Shift</kbd> when clicking the upload button to skip Sleight.</p>
-        <p>Use <b>Prepare</b> to rename or resize selected files before attaching. Press <kbd>Space</kbd> to preview a file and use the arrow keys to move between previews.</p>
+        <p>Press <kbd>Space</kbd> to open a preview beside your files, then use the arrow keys to compare them. Your selection stays as it is. Use <b>Prepare</b> to rename or resize copies before attaching.</p>
         <p>Open the picker’s <b>More</b> menu to search inside files, manage pinned collections or set site preferences. File contents stay in the open picker.</p>
       </details>
       <p class="note" id="private-note" hidden>Private window. Open settings in a regular window to manage saved files, folders and preview storage.</p>
@@ -54,8 +54,8 @@
             </div>
           </div>
           <label class="row toggle">
-            <span><b>Reduce motion</b><small>Limit animations even when your device allows them.</small></span>
-            <input type="checkbox" role="switch" name="reduceMotion">
+            <span><b id="reduceMotion-label">Reduce motion</b><small id="reduceMotion-hint">Limit animations even when your device allows them.</small></span>
+            <input type="checkbox" role="switch" name="reduceMotion" aria-labelledby="reduceMotion-label" aria-describedby="reduceMotion-hint">
           </label>
         </div>
       </section>
@@ -64,16 +64,16 @@
         <h2 id="files-title">Files &amp; access</h2>
         <div class="group">
           <label class="row toggle">
-            <span><b>One-click attachment</b><small>Attach immediately when a field takes one file. Turn off to review before attaching.</small></span>
-            <input type="checkbox" role="switch" name="quickAttach">
+            <span><b id="quickAttach-label">One-click attachment</b><small id="quickAttach-hint">Attach immediately when a field takes one file. Turn off to review before attaching.</small></span>
+            <input type="checkbox" role="switch" name="quickAttach" aria-labelledby="quickAttach-label" aria-describedby="quickAttach-hint">
           </label>
           <label class="row toggle">
-            <span><b>Show clipboard</b><small>Read images and files only while the picker is open. You can always paste more with Ctrl+V.</small></span>
-            <input type="checkbox" role="switch" name="showClipboard">
+            <span><b id="showClipboard-label">Show clipboard</b><small id="showClipboard-hint">Read images and files only while the picker is open. You can always paste more with Ctrl+V.</small></span>
+            <input type="checkbox" role="switch" name="showClipboard" aria-labelledby="showClipboard-label" aria-describedby="showClipboard-hint">
           </label>
           <label class="row toggle">
-            <span><b>Show recent downloads</b><small>List files from this browser’s download history.</small></span>
-            <input type="checkbox" role="switch" name="showDownloads">
+            <span><b id="showDownloads-label">Show recent downloads</b><small id="showDownloads-hint">List files from this browser’s download history.</small></span>
+            <input type="checkbox" role="switch" name="showDownloads" aria-labelledby="showDownloads-label" aria-describedby="showDownloads-hint">
           </label>
           <div class="row" id="access">
             <div><h3>File URL access <span class="pill" id="access-status">Checking…</span></h3>
@@ -94,19 +94,19 @@
       </section>
 
       <section id="storage" class="regular-only" aria-labelledby="storage-title">
-        <h2 id="storage-title">Local storage</h2>
+        <h2 id="storage-title" tabindex="-1">Local storage</h2>
         <div class="group">
           <label class="row toggle">
-            <span><b>Cache image previews</b><small>Keep small thumbnails of downloaded images on this device for faster loading.</small></span>
-            <input type="checkbox" role="switch" name="cachePreviews">
+            <span><b id="cachePreviews-label">Cache image previews</b><small id="cachePreviews-hint">Keep small thumbnails of downloaded images on this device for faster loading.</small></span>
+            <input type="checkbox" role="switch" name="cachePreviews" aria-labelledby="cachePreviews-label" aria-describedby="cachePreviews-hint">
           </label>
           <label class="row toggle">
-            <span><b>Remember images</b><small>Keep compatible clipboard images for up to 30 minutes across uploads on any site. Turning this off deletes automatic copies.</small></span>
-            <input type="checkbox" role="switch" name="autoClips">
+            <span><b id="autoClips-label">Remember images</b><small id="autoClips-hint">Keep compatible clipboard images for up to 30 minutes across uploads on any site. Turning this off deletes automatic copies.</small></span>
+            <input type="checkbox" role="switch" name="autoClips" aria-labelledby="autoClips-label" aria-describedby="autoClips-hint">
           </label>
           <label class="row toggle">
-            <span><b>Save individual clipboard files</b><small>Show “Keep for 30 minutes” in the file menu. You choose which files to save.</small></span>
-            <input type="checkbox" role="switch" name="rememberClips">
+            <span><b id="rememberClips-label">Save individual clipboard files</b><small id="rememberClips-hint">Show “Keep for 30 minutes” in the file menu. You choose which files to save.</small></span>
+            <input type="checkbox" role="switch" name="rememberClips" aria-labelledby="rememberClips-label" aria-describedby="rememberClips-hint">
           </label>
           <div class="row">
             <div><h3>Saved on this device</h3><p>Clipboard history holds up to 8 files and 2 MB total. Copies expire after 30 minutes or when the session ends. Pins stay until you remove them.</p></div>
@@ -145,6 +145,10 @@
           <dl>
             <div><dt>Skip Sleight for one upload</dt><dd><kbd>Shift</kbd> + click</dd></div>
             <div><dt>Paste files in the picker</dt><dd><kbd id="mod-key">Ctrl</kbd> + <kbd>V</kbd></dd></div>
+            <div><dt>Search files</dt><dd><kbd>/</kbd></dd></div>
+            <div><dt>Open or close the preview</dt><dd><kbd>Space</kbd></dd></div>
+            <div><dt>Choose the focused file</dt><dd><kbd>Enter</kbd></dd></div>
+            <div><dt>Attach the selection</dt><dd><kbd id="attach-key">Ctrl</kbd> + <kbd>Enter</kbd></dd></div>
             <div><dt>Go back or close</dt><dd><kbd>Esc</kbd></dd></div>
           </dl>
         </div>

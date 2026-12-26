@@ -1,67 +1,53 @@
-body { width: 354px; }
-.brand, .preference, #snapshot, #preview { display: flex; align-items: center; }
-.brand { padding: 12px 20px 12px 18px; gap: 8px; border-bottom: 1px solid var(--line); }
-.brand h1 { margin-left: 6px; font-size: 18px; line-height: 1.2; font-weight: 650; letter-spacing: -.035em; }
-#version { color: var(--subtle); font-size: 12px; font-variant-numeric: tabular-nums; }
-#settings { margin-left: auto; }
+/* A compact site switch. Everything else lives in Settings or the picker. */
+body {width:344px}
+/* The preview fills this window, so it needs a height of its own. */
+body:has(.preview-dialog[open]) {height:440px}
+.brand,.preference,#snapshot,#preview {display:flex; align-items:center}
+.brand {height:54px; padding:0 12px 0 18px; gap:8px; border-bottom:1px solid var(--line)}
+.brand h1 {font-size:17px; line-height:1.2; font-weight:645; letter-spacing:-.5px}
+#version {color:var(--subtle); font-size:12px; font-variant-numeric:tabular-nums}
+#settings {margin-left:auto}
 
-main { padding: 0 14px; }
-main p { font-size: 12.5px; line-height: 1.45; color: var(--muted); }
-.preference { padding: 15px 0; gap: 10px; }
-.preference + .preference { border-top: 1px solid var(--line); }
-.symbol {
-  flex: none; display: grid; place-items: center; width: 36px; height: 36px;
-  color: var(--muted); background: var(--surface); border-radius: 10px;
-}
-.preference:has([aria-checked="true"]) .symbol { color: var(--ink); background: var(--soft); }
-.copy { min-width: 0; flex: 1; }
-.label { display: block; font-size: 14px; font-weight: 620; line-height: 1.4; margin-bottom: 2px; }
-#host { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#history-hint { text-wrap: balance; }
+main {padding:0 18px}
+main p {font-size:12.5px; line-height:1.45; color:var(--muted)}
+.preference {padding:14px 0; gap:12px}
+.preference + .preference {border-top:1px solid var(--line)}
+.symbol {flex:none; align-self:flex-start; padding-top:1px; color:var(--muted)}
+.preference:has([aria-checked="true"]) .symbol {color:var(--ink)}
+.copy {min-width:0; flex:1}
+.label {display:block; font-size:14px; font-weight:600; line-height:1.4; margin-bottom:2px}
+#host {overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+#history-hint {text-wrap:pretty}
 
-/* The surrounding button provides a larger target than the track. */
-[role="switch"] {
-  flex: none; position: relative; width: 44px; height: 36px; border-radius: 12px;
-}
-[role="switch"]::before, [role="switch"]::after {
-  content: ""; position: absolute; border-radius: 20px;
-  transition: background-color 150ms var(--ease), transform 150ms var(--ease);
-}
-[role="switch"]::before { inset: 7px 2px; background: var(--subtle); }
+/* The button is a larger target than the track it draws. An outline means
+   off and a filled track means on, so the state never rests on hue. */
+[role="switch"] {flex:none; position:relative; width:44px; height:36px; margin-right:-4px; border-radius:9px}
+[role="switch"]::before,[role="switch"]::after {content:""; position:absolute; border-radius:20px}
+[role="switch"]::before {inset:8px 4px; border:1.5px solid var(--control); transition:background-color .14s var(--ease)}
 [role="switch"]::after {
-  width: 16px; height: 16px; left: 5px; top: 10px;
-  background: white; box-shadow: 0 1px 3px #0003;
+  width:12px; height:12px; left:8px; top:12px; background:var(--control);
+  transition:transform .14s var(--ease);
 }
-[role="switch"][aria-checked="true"]::before { background: var(--primary); }
-[role="switch"][aria-checked="true"]::after { transform: translateX(18px); }
-@media (forced-colors: active) {
-  [role="switch"]::before { border: 1px solid ButtonText; }
-  [role="switch"]::after { background: ButtonText; forced-color-adjust: none; }
-}
-#snapshot, #access {
-  margin-bottom: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
-}
-#snapshot { gap: 4px; padding: 6px 8px 6px 6px; }
-#preview {
-  background: transparent; padding: 4px; gap: 10px; flex: 1; font-weight: 600;
-  cursor: pointer; text-align: left; border: 0; border-radius: 8px;
-}
-#preview:hover { background: var(--hover); }
-#thumb { border-radius: 6px; object-fit: contain; background: var(--bg); }
-#dimensions {
-  display: block; margin-top: 3px; color: var(--muted); font-size: 12px;
-  font-weight: 400; font-variant-numeric: tabular-nums;
-}
-#discard:hover { color: var(--danger); }
-#access { padding: 12px; }
-#access p { margin-bottom: 10px; }
-#access strong { color: var(--text); font-weight: 600; }
-#status:not(:empty) { padding-bottom: 14px; color: var(--danger); }
-#hint {
-  padding: 12px 8px; border-top: 1px solid var(--line);
-  text-align: center; color: var(--muted); font-size: 12px;
-}
-#hint kbd {
-  font: inherit; border: 1px solid var(--border); border-bottom-width: 2px;
-  background: var(--surface); border-radius: 5px; padding: 1px 5px; color: var(--text);
+[role="switch"][aria-checked="true"]::before {background:var(--primary); border-color:var(--accent)}
+[role="switch"][aria-checked="true"]::after {transform:translateX(16px); background:var(--on-primary)}
+[role="switch"][aria-busy="true"] {cursor:progress}
+
+#snapshot,#access {margin:2px 0 14px; border:1px solid var(--line); border-radius:10px; background:var(--surface)}
+#snapshot {gap:4px; padding:5px 7px 5px 5px}
+#preview {flex:1; min-width:0; gap:12px; padding:4px; border-radius:7px; text-align:left; font-weight:600}
+#preview:hover {background:var(--hover)}
+#thumb {flex:none; border-radius:5px; object-fit:contain; background:var(--bg)}
+#dimensions {display:block; margin-top:2px; color:var(--muted); font-size:12.5px; font-weight:400; font-variant-numeric:tabular-nums}
+#discard:hover {color:var(--danger)}
+#access {padding:12px}
+#access p {margin-bottom:10px}
+#access strong {color:var(--text); font-weight:600}
+#status:not(:empty) {padding-bottom:14px; color:var(--danger)}
+#hint {padding:11px 18px 12px; border-top:1px solid var(--line); color:var(--muted); font-size:12.5px}
+#hint kbd {font:inherit; border:1px solid var(--border); background:var(--surface); border-radius:5px; padding:0 5px; color:var(--text)}
+@media(forced-colors:active) {
+  [role="switch"]::before {border-color:ButtonText}
+  [role="switch"]::after {background:ButtonText; forced-color-adjust:none}
+  [role="switch"][aria-checked="true"]::before {background:Highlight; border-color:Highlight; forced-color-adjust:none}
+  [role="switch"][aria-checked="true"]::after {background:HighlightText}
 }

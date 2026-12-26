@@ -1,123 +1,38 @@
-.preview-dialog {
-  box-sizing: border-box;
-  inset: 0;
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  border: 0;
-  background: var(--bg);
-  color: var(--text);
-  overflow: hidden;
-}
+/* The modal keeps the picker's bars around one quiet stage. */
+.preview-dialog {inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;overflow:hidden}
+.preview-dialog[open] {display:flex;flex-direction:column}
+.preview-dialog::backdrop {background:var(--bg)}
+.preview-bar,.preview-files {display:flex;flex:none;align-items:center;gap:4px}
+.preview-bar {min-height:54px;padding:0 10px 0 18px;border-bottom:1px solid var(--line)}
+.preview-bar > svg {margin-right:8px;color:var(--muted)}
+.preview-caption {flex:1;min-width:0;margin-right:10px}
+.preview-caption > * {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.preview-caption bdi {font-size:14.5px;font-weight:600;letter-spacing:-.1px}
+.preview-caption small {color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+.preview-files output,.preview-tools output {min-width:46px;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap}
+.preview-files [aria-disabled=true] {background:none;color:var(--subtle);opacity:.45;cursor:default;transform:none}
 
-.preview-dialog[open] { display: flex; flex-direction: column; }
-.preview-dialog::backdrop { background: var(--bg); }
-.preview-bar {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px 10px 16px;
-  border-bottom: 1px solid var(--line);
-}
-.preview-bar > svg { color: var(--ink); flex: none; }
-.preview-caption { min-width: 0; flex: 1; }
-.preview-caption bdi,
-.preview-caption small {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.preview-caption bdi { font-size: 14px; font-weight: 620; letter-spacing: -.01em; }
-.preview-caption small { font-size: 12px; color: var(--muted); margin-top: 2px; }
+/* Shared by the modal and the pane. Auto margins centre a file that fits and
+   still let every edge of a zoomed one scroll into view. */
+.preview-stage {display:flex;flex:1;min-height:0;padding:12px;overflow:auto;overscroll-behavior:contain;background:var(--sunken);outline-offset:-3px}
+.preview-stage > * {flex:none;margin:auto}
+.preview-stage :is(img,canvas) {max-width:none;height:auto;border-radius:3px;box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 10%,transparent)}
+.preview-stage canvas {background:#fff}
+.preview-stage :is(video,audio) {width:100%;max-height:100%}
+.preview-stage video {border-radius:8px;background:#000}
+.preview-stage pre {width:100%;margin:0 0 auto;font:13px/1.55 ui-monospace,'Cascadia Mono',Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}
+.preview-message {max-width:min(38ch,100%);padding:10px;color:var(--muted);font-size:13px;text-align:center}
+.preview-tools {justify-content:center;flex-wrap:wrap;min-height:50px;padding:7px;border-top:1px solid var(--line);border-bottom:0;color:var(--muted);font-size:12.5px}
+.preview-tools:empty {display:none}
+.preview-tools .btn {min-width:52px;font-variant-numeric:tabular-nums}
+.preview-tools output + button {margin-right:12px}
 
-.preview-files {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 4px;
-  padding-right: 10px;
-  border-right: 1px solid var(--line);
+@media(max-width:450px) {
+  .preview-bar {padding:0 8px 0 12px}
+  .preview-bar > svg {display:none}
+  .preview-tools output + button {margin-right:2px}
 }
-.preview-files output {
-  min-width: 42px;
-  color: var(--text);
-  text-align: center;
-  font-size: 12.5px;
-  font-weight: 580;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.preview-files .icon-btn:not([aria-disabled=true]):hover,
-.preview-tools .icon-btn:enabled:hover,
-.preview-tools .btn:enabled:hover {
-  background: var(--soft);
-  color: var(--ink);
-}
-.preview-files .icon-btn[aria-disabled=true] {
-  color: var(--subtle);
-  opacity: .45;
-  cursor: default;
-  transform: none;
-  background: transparent;
-}
-.preview-stage {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  background: var(--surface);
-  padding: 12px;
-  overflow: auto;
-  overscroll-behavior: contain;
-  outline-offset: -3px;
-}
-.preview-stage > * { flex: none; margin: auto; }
-@keyframes preview-in { from { opacity: .65; } }
-.preview-stage > :is(img, canvas, video, audio, pre) { animation: preview-in 125ms var(--ease); }
-.preview-stage :is(canvas,img) { max-width: none; height: auto; }
-.preview-stage img { border-radius: 4px; }
-.preview-stage canvas { background: white; box-shadow: var(--shadow); }
-.preview-stage :is(video,audio) { width: 100%; max-height: 100%; }
-.preview-stage video { border-radius: 8px; background: black; }
-.preview-stage pre {
-  margin: 0;
-  width: 100%;
-  font: 13px/1.55 ui-monospace, Consolas, monospace;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  tab-size: 4;
-}
-.preview-message {
-  text-align: center;
-  max-width: 100%;
-  padding: 10px;
-  font-size: 13px;
-  color: var(--muted);
-}
-.preview-tools {
-  border-bottom: 0;
-  border-top: 1px solid var(--line);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  justify-content: center;
-  padding: 8px;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-.preview-tools:empty { display: none; }
-.preview-tools output { color: var(--muted); white-space: nowrap; }
-.preview-tools .btn { min-width: 50px; }
-.preview-tools output + button { margin-right: 12px; }
-
-@media (max-width: 430px) {
-  .preview-bar { padding: 7px 8px; gap: 4px; }
-  .preview-bar > svg { display: none; }
-  .preview-files { gap: 1px; padding-right: 4px; }
-  .preview-caption bdi { font-size: 13px; }
-  .preview-tools output + button { margin-right: 3px; }
-  .preview-tools .icon-btn { width: 28px; }
+@media(max-height:400px) {
+  .preview-bar {min-height:42px}
+  .preview-tools {min-height:40px;padding:2px}
 }

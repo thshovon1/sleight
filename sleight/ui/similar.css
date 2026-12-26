@@ -1,13 +1,19 @@
-.sheet.similar {width:min(456px,calc(100vw - 24px));padding:12px}
-.similar[open] {display:flex;flex-direction:column}
-.similar > .btn {align-self:flex-start;margin:0 8px 8px}
-.similar-results {overflow:auto;overscroll-behavior:contain;padding:0 4px 4px}
-.similar-results h3 {margin:12px 5px 4px;font-size:12px;font-weight:600;color:var(--muted)}
+/* Extends the shared sheet with groups of comparable files. */
+.sheet.similar {width:min(470px,calc(100vw - 24px))}
+.similar > p {flex:none; padding:12px 16px 10px}
+.similar > .btn {align-self:flex-start; flex:none; margin:0 16px 10px}
+.similar-results {min-height:0; overflow:auto; overscroll-behavior:contain; padding:0 8px 8px}
+.similar-results > p {padding:4px 8px 8px}
+.similar-results h3 {margin:10px 8px 4px; font-size:12.5px; font-weight:600; color:var(--muted)}
 .similar-exact h3 {color:var(--success)}
-.similar-file {display:flex;align-items:center;gap:12px;width:100%;padding:8px;border-radius:8px;text-align:left}
+.similar-file {display:flex; align-items:center; gap:12px; width:100%; min-height:48px; padding:6px 8px; border-radius:8px; text-align:left}
 .similar-file:enabled:hover {background:var(--surface)}
-.similar-file span {flex:1;min-width:0}
-.similar-file bdi,.similar-file small {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.similar-file bdi {font-weight:550;font-size:13.5px}
-.similar-file small {margin-top:3px;color:var(--muted);font-size:12px}
-.similar-file strong {color:var(--ink);font-weight:550;font-size:13px}
+.similar-file:focus-visible {outline-offset:-2px}
+.similar-file:disabled {opacity:1}
+.similar-file span {flex:1; min-width:0}
+.similar-file bdi,.similar-file small {display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.similar-file bdi {font-size:14px; font-weight:580}
+.similar-file small {margin-top:2px; font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums}
+.similar-file strong {flex:none; font-size:13px; font-weight:580; color:var(--ink)}
+.similar-file:disabled strong {color:var(--muted)}
+.similar-results > .btn {display:flex; margin:8px auto 0}

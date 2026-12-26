@@ -1,3 +1,6 @@
+// The session storage entry that lists saved clipboard images.
+export const HISTORY_INDEX = 'sleightClipIndex';
+
 export const defaults = Object.freeze({
   theme: 'system', view: 'auto', quickAttach: true, rememberClips: false, autoClips: false, cachePreviews: true,
   reduceMotion: false, showClipboard: true, showDownloads: true, offSites: Object.freeze([]),

@@ -205,6 +205,173 @@ test('one visible video or PDF at a time, with poster caching confined to memory
   assert.equal(storage.mock.callCount(),0);
 });
 
+const only = nodes => new Set(nodes);
+const film = (id, extra) => ({...input('film.mp4','video/mp4'), id:'download:' + id, ...extra});
+const photo = (id, extra) => ({...input('photo.png','image/png'), source:'local', id:'local:' + id, ...extra});
+
+test('a requested preview stops the running poster, and its tile is retried afterwards', async t => {
+  const {service, visible} = gallery(t);
+  const {videos} = videoHarness(t);
+  const [card,tray,next] = [tile(),tile(),tile()];
+  service.observe(card, film(1));
+  service.observe(tray, film(1));
+  service.observe(next, film(2));
+  visible.show(card,tray,next);
+  await t.waitFor(() => assert.equal(videos.length,1));
+  service.prioritize(true);
+  service.prioritize(true);
+  await settle();
+  assert.equal(videos[0].unloaded,true);
+  assert.equal(videos[0].src,undefined);
+  assert.deepEqual(visible.targets, only([next,card,tray]), 'interrupted tiles wait for their position again');
+  visible.show(card,tray);
+  await settle();
+  assert.equal(videos.length,1);
+  service.prioritize(false);
+  // The other poster kept its place in the queue and goes first.
+  for (let index = 1; index < 3; index++) {
+    await t.waitFor(() => assert.equal(videos.length,index + 1));
+    videos[index].onloadeddata();
+  }
+  await t.waitFor(() => assert.ok(card.image && tray.image && next.image));
+  assert.equal(card.image.className,'thumb video-cover');
+  assert.equal(videos.length,3);
+});
+
+test('while a preview loads, visible images continue and nothing speculative starts', async t => {
+  const {service, visible, ahead, idle} = gallery(t);
+  const {videos} = videoHarness(t);
+  const [card,near,cover] = [tile(),tile(),tile()];
+  service.prioritize(true);
+  service.observe(card, photo(1));
+  service.observe(near, photo(2));
+  service.observe(cover, film(1));
+  ahead.show(near);
+  visible.show(card,cover);
+  await settle();
+  assert.ok(card.image);
+  assert.equal(near.image,undefined);
+  assert.equal(idle.length,0);
+  assert.equal(videos.length,0);
+  service.prioritize(false);
+  await t.waitFor(() => assert.equal(videos.length,1));
+  videos[0].onloadeddata();
+  await t.waitFor(() => assert.ok(cover.image));
+  await settle();
+  idle.shift()();
+  await settle();
+  assert.ok(near.image);
+});
+
+test('an idle callback armed before a request does not start speculative work during it', async t => {
+  const {service, ahead, idle} = gallery(t);
+  const near = tile();
+  service.observe(near, photo(1));
+  ahead.show(near);
+  service.prioritize(true);
+  idle.shift()();
+  await settle();
+  assert.equal(near.image,undefined);
+  service.prioritize(false);
+  idle.shift()();
+  await settle();
+  assert.ok(near.image);
+});
+
+test('a finished poster repaints from memory even while a preview loads', async t => {
+  const {service, visible} = gallery(t);
+  const {videos} = videoHarness(t);
+  const [card,again] = [tile(),tile()];
+  service.observe(card, film(1));
+  visible.show(card);
+  await t.waitFor(() => assert.equal(videos.length,1));
+  videos[0].onloadeddata();
+  await t.waitFor(() => assert.ok(card.image));
+  service.prioritize(true);
+  // A refresh hands over a new object for the same completed download.
+  service.observe(again, film(1));
+  visible.show(again);
+  await settle();
+  assert.equal(again.image.className,'thumb video-cover');
+  assert.ok(service.peek(film(1)));
+  assert.equal(videos.length,1);
+});
+
+test('a recycled or scrolled-away tile is not revived by the end of a request', async t => {
+  const {service, visible} = gallery(t);
+  const {videos} = videoHarness(t);
+  const card = tile(), moved = tile();
+  service.observe(card, film(1));
+  service.observe(moved, film(1));
+  visible.show(card,moved);
+  await t.waitFor(() => assert.equal(videos.length,1));
+  service.prioritize(true);
+  service.unobserve(card);
+  assert.deepEqual(visible.targets, only([moved]));
+  service.prioritize(false);
+  await settle();
+  assert.equal(videos.length,1);
+  service.destroy();
+  service.prioritize(true);
+  service.prioritize(false);
+  assert.equal(visible.targets.size,0);
+});
+
+// Everything with a lifetime of its own, counted from the outside.
+function resources(t) {
+  const live = {timers:new Set(), urls:new Set(), workers:new Set()};
+  const start = globalThis.setTimeout, stop = globalThis.clearTimeout;
+  t.mock.method(globalThis,'setTimeout',(fn,ms,...rest) => {
+    const timer = start(() => { live.timers.delete(timer); fn(...rest); },ms);
+    if (ms >= 100) live.timers.add(timer);
+    return timer;
+  });
+  t.mock.method(globalThis,'clearTimeout',timer => { live.timers.delete(timer); stop(timer); });
+  const create = URL.createObjectURL, revoke = URL.revokeObjectURL;
+  t.mock.method(URL,'createObjectURL',blob => { const url = create(blob); live.urls.add(url); return url; });
+  t.mock.method(URL,'revokeObjectURL',url => { live.urls.delete(url); revoke(url); });
+  t.after(() => live.timers.forEach(timer => stop(timer)));
+  return live;
+}
+
+test('closing the picker at any stage releases timers, workers, URLs and observers', async t => {
+  const never = new Promise(() => {});
+  for (const stage of ['read','decode','resize','poster','speculation']) {
+    await t.test(stage, async t => {
+      const {service, visible, ahead, idle} = gallery(t);
+      const {videos} = videoHarness(t);
+      const live = resources(t);
+      setup(t, {Worker: class {
+        constructor() { live.workers.add(this); }
+        postMessage() {}
+        terminate() { live.workers.delete(this); }
+      }});
+      if (stage === 'decode') setup(t, {Image: class { set src(value) {} removeAttribute() {} }});
+      const card = tile();
+      service.observe(card, stage === 'poster' ? film(1) : photo(1, stage === 'read' && {load:() => never}));
+      if (stage === 'speculation') {
+        setup(t, {requestIdleCallback:undefined, cancelIdleCallback:undefined});
+        ahead.show(card);
+        assert.equal(live.timers.size,1);
+      } else {
+        visible.show(card);
+        const reached = {
+          read: () => live.timers.size, decode: () => live.urls.size,
+          resize: () => live.workers.size, poster: () => videos[0]?.src,
+        }[stage];
+        await t.waitFor(() => assert.ok(reached()));
+      }
+      service.destroy();
+      await settle();
+      assert.deepEqual({timers:live.timers.size, urls:live.urls.size, workers:live.workers.size},
+        {timers:0, urls:0, workers:0});
+      assert.equal(visible.targets.size + ahead.targets.size + idle.length,0);
+      assert.equal(card.image,undefined);
+      if (videos[0]) assert.equal(videos[0].unloaded,true);
+    });
+  }
+});
+
 // Actual PDF.js engine, a 1:2 page, and a solid red fill.
 function redPdf() {
   const paint = '1 0 0 rg 0 0 100 200 re f\n';
@@ -224,11 +391,11 @@ function redPdf() {
     'red.pdf',{type:'application/pdf'});
 }
 
-test('real PDF thumbnails encode bounded WebP pixels and recover from corrupt files', async t => {
+function pdfHarness(t) {
   let native;
   try { native = createRequire(import.meta.url)('@napi-rs/canvas'); }
   catch { return t.skip('Optional @napi-rs/canvas unavailable'); }
-  const {DOMMatrix, Path2D, ImageData, createCanvas, loadImage} = native;
+  const {DOMMatrix, Path2D, ImageData, createCanvas} = native;
   function OffscreenCanvas(width, height) {
     const canvas = createCanvas(width, height);
     const encode = canvas.convertToBlob.bind(canvas);
@@ -237,6 +404,13 @@ test('real PDF thumbnails encode bounded WebP pixels and recover from corrupt fi
     return canvas;
   }
   setup(t,{DOMMatrix,Path2D,ImageData,OffscreenCanvas});
+  return native;
+}
+
+test('real PDF thumbnails encode bounded WebP pixels and recover from corrupt files', async t => {
+  const native = pdfHarness(t);
+  if (!native) return;
+  const {createCanvas, loadImage} = native;
   const poster = createPdfPosters();
   t.after(() => poster.stop());
   const {signal} = new AbortController();
@@ -249,4 +423,68 @@ test('real PDF thumbnails encode bounded WebP pixels and recover from corrupt fi
   context.drawImage(image,0,0);
   const [r,g,b] = context.getImageData(90,180,1,1).data;
   assert.ok(r>245 && g<10 && b<10);
+});
+
+test('the shared PDF worker goes idle once, and a render that ends after closing arms nothing', async t => {
+  if (!pdfHarness(t)) return;
+  const live = resources(t);
+  const poster = createPdfPosters();
+  const {signal} = new AbortController();
+  for (let i = 0; i < 2; i++) {
+    await poster.render(redPdf(),signal);
+    assert.equal(live.timers.size,1);
+  }
+  poster.stop();
+  assert.equal(live.timers.size,0);
+  const encode = OffscreenCanvas;
+  setup(t,{OffscreenCanvas:function(...size) {
+    const canvas = encode(...size);
+    const convert = canvas.convertToBlob;
+    canvas.convertToBlob = async options => {
+      const blob = await convert(options);
+      poster.stop();
+      return blob;
+    };
+    return canvas;
+  }});
+  await poster.render(redPdf(),signal);
+  assert.equal(live.timers.size,0);
+});
+
+test('interrupting a PDF poster at any point rejects at once and the next document still renders', async t => {
+  if (!pdfHarness(t)) return;
+  const live = resources(t);
+  const poster = createPdfPosters();
+  t.after(() => poster.stop());
+  const createCanvas = OffscreenCanvas;
+  const surfaces = [];
+  let interrupt = {};
+  setup(t,{OffscreenCanvas:function(...size) {
+    const canvas = createCanvas(...size);
+    surfaces.push(canvas);
+    interrupt.painting?.();
+    // This Node canvas crashes if it is released during a native encode, which
+    // browsers allow. Interrupt that stage with an encoder that never answers.
+    if (interrupt.encoding) canvas.convertToBlob = () => {
+      interrupt.encoding();
+      return new Promise(() => {});
+    };
+    return canvas;
+  }});
+  for (const stage of ['reading','painting','encoding']) {
+    const controller = new AbortController();
+    interrupt = {[stage]:() => controller.abort()};
+    const interrupted = poster.render(redPdf(),controller.signal);
+    interrupt.reading?.();
+    await assert.rejects(interrupted,{name:'AbortError'},stage);
+    interrupt = {};
+    assert.equal(surfaces.length,{reading:0,painting:2,encoding:4}[stage],stage);
+    // The Node canvas reads a zero size as its default. Any resize drops the pixels.
+    if (surfaces.length) assert.notEqual(surfaces.at(-1).width,180);
+    const blob = await poster.render(redPdf(),new AbortController().signal);
+    assert.equal(blob.type,'image/webp');
+    assert.equal(live.timers.size,1);
+  }
+  poster.stop();
+  assert.equal(live.timers.size,0);
 });

@@ -7,10 +7,13 @@
   if (globalThis.__sleightContent?.()) return;
   globalThis.__sleightContent = alive;
 
+  const chooserOrigin = 'chrome-extension://' + runtime?.id;
   const pageHost = location.hostname.toLowerCase();
   const site = topSite();
   const accepts = globalThis.__sleightAccepts;
   const bypass = new WeakMap();
+  // Mirrors core/layout.js, which a classic script cannot import.
+  const panel = { compact: 698, pane: 944, split: 800, height: 596, tall: 695, margin: 16 };
   let enabled = false;
   let current = null;
   let pointer = null;
@@ -78,22 +81,54 @@
     return rect;
   }
 
-  function position(pick) {
-    const width = Math.min(698, innerWidth - 16);
-    const height = Math.min(pick.height, innerHeight - 16);
-    const anchor = anchorBox(pick.focus) || anchorBox(pick.input) || pick.pointer;
-    const x = anchor?.left ?? (innerWidth - width) / 2;
-    let y = (innerHeight - height) / 2;
-    if (anchor) {
-      const below = anchor.bottom + 8;
-      const above = anchor.top - height - 8;
-      if (below + height <= innerHeight - 8) y = below;
+  // A classic scrollbar covers the edge of fixed content, so leave it out.
+  function viewport() {
+    const root = document.scrollingElement;
+    return {
+      width: Math.min(innerWidth, root?.clientWidth || innerWidth),
+      height: Math.min(innerHeight, root?.clientHeight || innerHeight),
+    };
+  }
+
+  const within = (value, size, limit) => Math.max(8, Math.min(value, limit - 8 - size));
+
+  function panelWidth(view, pane) {
+    const available = view.width - panel.margin;
+    return Math.min(pane && available >= panel.split ? panel.pane : panel.compact, available);
+  }
+
+  const compactHeight = view => Math.min(panel.height, Math.max(270, view.height - panel.margin));
+
+  // Find the compact panel's place. It stays fixed from the reveal until the
+  // viewport changes, and every other state derives from it, so closing a
+  // preview returns the panel to the same pixels.
+  function anchor(pick) {
+    const view = viewport();
+    const width = panelWidth(view, false);
+    const height = Math.min(compactHeight(view), view.height - panel.margin);
+    const box = anchorBox(pick.focus) || anchorBox(pick.input) || pick.pointer;
+    let y = (view.height - height) / 2;
+    if (box) {
+      const below = box.bottom + 8;
+      const above = box.top - height - 8;
+      if (below + height <= view.height - 8) y = below;
       else if (above >= 8) y = above;
     }
+    pick.base = {
+      view, x: within(Math.round(box?.left ?? (view.width - width) / 2), width, view.width),
+      y: within(Math.round(y), height, view.height),
+    };
+  }
+
+  // Move the wider or taller panel only as far as the viewport requires.
+  // No transition: the frame must resize once, before its next paint.
+  function place(pick) {
+    const { view, x, y } = pick.base;
+    const width = panelWidth(view, pick.pane);
+    const height = Math.max(1, Math.min(pick.height, view.height - panel.margin));
     Object.assign(pick.frame.style, {
       width: width + 'px', height: height + 'px',
-      left: Math.max(8, Math.min(x, innerWidth - 8 - width)) + 'px',
-      top: Math.max(8, y) + 'px',
+      left: within(x, width, view.width) + 'px', top: within(y, height, view.height) + 'px',
     });
   }
 
@@ -207,14 +242,18 @@
       case 'ready':
         clearTimeout(pick.timeout);
         pick.ready = true;
+        // The page can still settle while the panel is hidden. Fix it here.
+        anchor(pick);
+        place(pick);
         pick.layer.style.visibility = '';
         pick.frame.focus();
         emit(pick, { type: 'revealed' });
         break;
       case 'size':
         if (Number.isFinite(data.height)) {
-          pick.height = Math.max(260, Math.min(695, Math.round(data.height)));
-          position(pick);
+          pick.height = Math.max(260, Math.min(panel.tall, Math.round(data.height)));
+          pick.pane = data.pane === true;
+          place(pick);
         }
         break;
       case 'close': close(pick, 'cancel'); break;
@@ -232,22 +271,19 @@
     const layer = document.createElement('div');
     layer.style.cssText = 'position:fixed;inset:0;pointer-events:auto;visibility:hidden';
     const frame = document.createElement('iframe');
-    const origin = 'chrome-extension://' + runtime.id;
     frame.title = 'Sleight file chooser';
-    frame.allow = 'clipboard-read ' + origin;
+    frame.allow = 'clipboard-read ' + chooserOrigin;
     frame.style.cssText = 'position:fixed;border:0;border-radius:16px;color-scheme:light dark;' +
       'box-shadow:0 0 0 1px #80808940,0 14px 48px -8px #090b204d,0 4px 12px #0708181a;';
     frame.src = runtime.getURL('chooser.html') + '#' + pick.id;
-    Object.assign(pick, { host, frame, layer });
-    position(pick);
+    Object.assign(pick, { host, frame, layer, loaded: false, mounts: (pick.mounts || 0) + 1 });
+    anchor(pick);
+    pick.height = compactHeight(pick.base.view);
+    place(pick);
     frame.addEventListener('load', () => {
-      if (current !== pick) return;
-      const channel = new MessageChannel();
-      pick.port = channel.port1;
-      pick.port.onmessage = event => receive(pick, event.data);
-      frame.contentWindow.postMessage({
-        type: 'sleight-hello', sessionId: pick.id, viewportHeight: innerHeight,
-      }, origin, [channel.port2]);
+      if (pick.frame !== frame) return;
+      pick.loaded = true;
+      greet(pick);
     }, { once: true });
     layer.addEventListener('click', event => {
       event.stopPropagation();
@@ -257,6 +293,34 @@
     layer.append(frame);
     shadow.append(layer);
     mountPoint().append(host);
+  }
+
+  // Clear the references first, so the observer ignores this removal.
+  function unmount(pick) {
+    const { host } = pick;
+    pick.host = pick.frame = pick.layer = null;
+    host?.remove();
+  }
+
+  // The frame loads while the worker checks the field. It learns about its
+  // session only when both are done, whichever finishes last. Moving a frame
+  // reloads it, so follow a dialog that opened or closed before this point.
+  function greet(pick) {
+    if (current !== pick || !pick.authorized || pick.browsing || pick.port) return;
+    if (pick.host?.parentNode !== mountPoint()) {
+      unmount(pick);
+      return mount(pick);
+    }
+    if (!pick.loaded) return;
+    anchor(pick);
+    place(pick);
+    const channel = new MessageChannel();
+    const { width, height } = pick.base.view;
+    pick.port = channel.port1;
+    pick.port.onmessage = event => receive(pick, event.data);
+    pick.frame.contentWindow.postMessage({
+      type: 'sleight-hello', sessionId: pick.id, viewportHeight: height, viewportWidth: width,
+    }, chooserOrigin, [channel.port2]);
   }
 
   function watch(pick) {
@@ -270,11 +334,20 @@
     window.addEventListener('pagehide', () => close(pick, 'navigated'), { signal });
     window.addEventListener('resize', () => {
       if (!pick.frame) return;
-      position(pick);
-      emit(pick, { type: 'viewport', height: innerHeight });
+      anchor(pick);
+      place(pick);
+      emit(pick, { type: 'viewport', ...pick.base.view });
     }, { signal });
     pick.observer = new MutationObserver(() => {
-      if (current === pick && (!valid(pick) || (pick.host && !pick.host.isConnected))) lost(pick);
+      if (current !== pick) return;
+      const detached = pick.host && !pick.host.isConnected;
+      // A page often removes the menu that was clicked, with the unseen panel in
+      // it. Move the panel then, but give up on a page that keeps removing it.
+      if (!valid(pick) || (detached && (pick.port || pick.mounts > 2))) lost(pick);
+      else if (detached) {
+        unmount(pick);
+        greet(pick);
+      }
     });
     let root = pick.input.getRootNode();
     while (root instanceof ShadowRoot) {
@@ -322,7 +395,7 @@
     const maxBytes = sizeHint(input, label);
     if (maxBytes) field.maxBytes = maxBytes;
     const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
-    const pick = { id, field, input, focus, height: 556, abort: new AbortController(),
+    const pick = { id, field, input, focus, abort: new AbortController(),
       pointer: pointer && performance.now() - pointer.at < 1500 ? pointer : null };
     current = pick;
     pick.timeout = setTimeout(() => {
@@ -333,11 +406,22 @@
     }, 3000);
     try {
       watch(pick);
-      const response = await send('fp:open-session', { sessionId: id, field });
+      const opening = send('fp:open-session', { sessionId: id, field });
+      // Let the page's own click task finish first. It may close a dialog.
+      // Browsers hold timers back until the click has painted, but not replies.
+      await Promise.race([opening, new Promise(resolve => setTimeout(resolve))]);
+      if (current !== pick) return;
+      mount(pick);
+      const response = await opening;
       if (current !== pick || pick.browsing) return;
       if (!valid(pick)) return lost(pick);
-      if (response?.ok) return mount(pick);
+      if (response?.ok) {
+        pick.authorized = true;
+        return greet(pick);
+      }
     } catch { /* Broken context or unavailable target. Use the native picker. */ }
+    if (current !== pick) return;
+    unmount(pick);
     native(pick);
   }
 

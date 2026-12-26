@@ -6,29 +6,21 @@
   <title>Sleight · Choose files</title>
   <link rel="stylesheet" href="shared/base.css">
   <link rel="stylesheet" href="ui/chooser.css">
-  <link rel="stylesheet" href="media/preview.css">
-  <link rel="stylesheet" href="media/studio.css">
-  <link rel="stylesheet" href="ui/prepare.css">
-  <link rel="stylesheet" href="ui/workspace.css">
-  <link rel="stylesheet" href="ui/similar.css">
 </head>
 <body>
   <main id="panel" role="dialog" aria-modal="true" aria-label="Choose files" aria-describedby="destination" hidden>
     <header class="header">
-      <img src="icons/glyph.svg" width="26" height="26" alt="">
+      <img src="icons/glyph.svg" width="25" height="25" alt="">
       <strong>Sleight</strong>
       <span id="destination"></span>
-      <button id="browse" class="btn ghost" data-icon="folder" title="Open the system file picker">Browse PC</button>
+      <button id="browse" class="btn ghost" data-icon="folder" title="Open the system file picker" aria-label="Browse PC"><span>Browse PC</span></button>
       <button id="more" class="icon-btn" data-icon="more" aria-label="More options" title="More options"></button>
       <button id="close" class="icon-btn" data-icon="x" aria-label="Close" title="Close (Esc)"></button>
     </header>
-    <div class="search-bar">
-      <label class="search" data-icon="search">
-        <input type="search" id="query" placeholder="Search files" aria-label="Search by name, type, size or date" title="Try images under 2 MB or PDF from yesterday" autocomplete="off" spellcheck="false" maxlength="100">
-        <kbd>/</kbd>
-      </label>
-    </div>
-    <section id="quick" aria-label="Clipboard and captures" hidden></section>
+    <label class="search" data-icon="search">
+      <input type="search" id="query" placeholder="Search files" aria-label="Search by name, type, size or date" title="Try images under 2 MB or PDF from yesterday" autocomplete="off" spellcheck="false" maxlength="100">
+      <kbd>/</kbd>
+    </label>
     <div class="tools">
       <nav id="tabs" aria-label="File sources">
         <button data-source="recent" aria-pressed="true">Recent</button>
@@ -36,7 +28,7 @@
         <button data-source="folder" aria-pressed="false" title="Connected folders" aria-label="Connected folders">Folders</button>
         <button data-source="history" aria-pressed="false" data-icon="history" title="Saved clipboard files" aria-label="Saved clipboard files" hidden></button>
       </nav>
-      <div class="filter" data-icon="filter">
+      <div class="filter" data-icon="filter" data-size="16">
         <select id="kind" aria-label="File type">
           <option value="all">All types</option><option value="image">Images</option>
           <option value="pdf">PDFs</option><option value="document">Documents</option>
@@ -45,29 +37,39 @@
           <option value="other">Other</option>
         </select>
       </div>
-      <span class="views">
-        <button id="grid" class="icon-btn" data-icon="grid" aria-label="Grid view" title="Grid view"></button>
-        <button id="list" class="icon-btn" data-icon="list" aria-label="List view" title="List view"></button>
+      <span class="views" role="group" aria-label="File layout">
+        <button id="grid" class="icon-btn" data-icon="grid" data-size="17" aria-label="Grid view" title="Grid view"></button>
+        <button id="list" class="icon-btn" data-icon="list" data-size="17" aria-label="List view" title="List view"></button>
       </span>
+      <button id="peek" class="icon-btn" data-icon="eye" aria-label="Preview" title="Preview the focused file (Space)" aria-pressed="false" aria-controls="inspector"></button>
     </div>
     <div id="context" hidden>
       <button id="collection-filter" title="Show all pinned files" hidden><span id="collection-name"></span><i data-icon="x" data-size="14"></i></button>
       <button id="index-state" title="Clear the temporary search index" hidden><span id="index-label"></span><i data-icon="x" data-size="14"></i></button>
     </div>
-    <div id="scroll">
-      <div id="notice" hidden></div>
-      <section id="files" aria-label="Files"></section>
-      <button class="btn ghost" id="load-more" hidden>Show more</button>
+    <div class="body">
+      <div id="scroll">
+        <div id="notice" hidden></div>
+        <section id="quick" aria-label="Clipboard and captures" hidden></section>
+        <h2 id="files-title" hidden></h2>
+        <section id="files" aria-label="Files"></section>
+        <button class="btn ghost" id="load-more" hidden>Show more</button>
+      </div>
+      <button class="btn" id="fresh" data-icon="arrowUp" data-size="15" hidden><span>New clipboard item</span></button>
+      <aside id="inspector" aria-label="File preview" hidden></aside>
     </div>
-    <footer class="tray" id="tray" hidden>
-      <button id="review" title="Review, reorder or remove files" aria-label="Review selection">
-        <span id="stack" aria-hidden="true"></span>
-        <span><b id="count"></b><small id="total"></small></span>
-        <span data-icon="down" data-size="15"></span>
-      </button>
-      <button class="btn ghost" id="clear" title="Clear selection" aria-label="Clear selection" data-icon="x" data-size="15"><span>Clear</span></button>
-      <button class="btn" id="prepare" title="Rename, resize, convert or compress copies" aria-label="Prepare selected files" data-icon="convert" data-size="16"><span>Prepare</span></button>
-      <button class="btn primary" id="attach" title="Attach selected files (Ctrl+Enter)"><span></span><i data-icon="enter" data-size="16"></i></button>
+    <footer class="dock">
+      <p id="idle"></p>
+      <div class="tray" id="tray" hidden>
+        <button id="review" title="Review, reorder or remove files" aria-label="Review selection">
+          <span id="stack" aria-hidden="true"></span>
+          <span class="tally"><b id="count"></b><small id="total"></small></span>
+          <span data-icon="down" data-size="15"></span>
+        </button>
+        <button class="icon-btn" id="clear" title="Clear selection" aria-label="Clear selection" data-icon="x" data-size="16"></button>
+        <button class="btn" id="prepare" title="Rename, resize, convert or compress copies" aria-label="Prepare selected files" data-icon="edit" data-size="16"><span>Prepare</span></button>
+        <button class="btn primary" id="attach" title="Attach selected files (Ctrl+Enter)"><span></span></button>
+      </div>
     </footer>
     <div role="status" aria-live="polite" id="status"></div>
     <input type="file" id="import-files" hidden>

@@ -1,0 +1,52 @@
+{
+  "version": "3.0.0",
+  "htmlBytes": 4563,
+  "eagerJs": {
+    "count": 28,
+    "bytes": 150496,
+    "files": {
+      "chooser.js": 14328,
+      "ui/gallery.js": 13502,
+      "sources/inputs.js": 11443,
+      "media/thumbs.js": 9774,
+      "core/workspace.js": 9577,
+      "shared/glyphs.js": 9435,
+      "core/catalog.js": 7760,
+      "sources/vault-history.js": 6962,
+      "ui/commands.js": 6452,
+      "core/search.js": 6337,
+      "shared/files.js": 5608,
+      "core/selection.js": 5260,
+      "core/clips.js": 5248,
+      "ui/window.js": 4655,
+      "ui/keyboard.js": 4523,
+      "sources/vault-folders.js": 4033,
+      "sources/vault.js": 3805,
+      "ui/window-tiles.js": 3568,
+      "ui/sheets.js": 3183,
+      "core/session.js": 2692,
+      "shared/prefs.js": 2358,
+      "media/thumb-cache.js": 2231,
+      "sources/vault-db.js": 1998,
+      "ui/prepare-selection.js": 1879,
+      "core/layout.js": 1254,
+      "ui/elements.js": 950,
+      "shared/icons.js": 905,
+      "media/formats.js": 776
+    }
+  },
+  "linkedCss": {
+    "count": 7,
+    "bytes": 31169,
+    "files": {
+      "ui/chooser.css": 15274,
+      "media/studio.css": 3434,
+      "shared/base.css": 3364,
+      "media/preview.css": 3297,
+      "ui/workspace.css": 2494,
+      "ui/prepare.css": 2402,
+      "ui/similar.css": 904
+    }
+  },
+  "total": 186228
+}

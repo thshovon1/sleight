@@ -155,6 +155,123 @@ test('oversize decoded geometry retains the original tile icon', async t => {
   assert.equal(card.image, undefined);
 });
 
+const clip = extra => sample({source: 'clipboard', downloadId: undefined, ...extra});
+const digest = byte => byte.repeat(32);
+
+test('peek returns finished work only, never reads, and does not reorder memory', async t => {
+  const {service, expose} = thumbHarness(t);
+  const load = t.mock.fn(async () => png);
+  const item = clip({id: 'clipboard:0', load});
+  assert.equal(service.peek(item), null);
+  service.observe(tile(), item);
+  assert.equal(service.peek(item), null);
+  assert.equal(load.mock.callCount(), 0);
+  expose();
+  await flush();
+  assert.ok(service.peek(item) instanceof Blob);
+  assert.equal(service.peek({...item, locked: true}), null, 'a revoked grant hides the thumbnail');
+  assert.equal(service.peek({...item, name: 'report.txt', type: 'text/plain'}), null);
+  // Fill the other 47 places, asking for the first one all along.
+  for (let i = 1; i < 48; i++) {
+    service.observe(tile(), clip({id: 'clipboard:' + i}));
+    expose();
+    await flush();
+    assert.ok(service.peek(item));
+  }
+  service.observe(tile(), clip({id: 'clipboard:48'}));
+  expose();
+  await flush();
+  assert.equal(service.peek(item), null, 'peeking does not extend the life of an entry');
+  assert.equal(load.mock.callCount(), 1);
+  service.destroy();
+  assert.equal(service.peek(clip({id: 'clipboard:48'})), null);
+});
+
+test('files without a catalog ID are known by object, a refreshed listing by ID and revision', async t => {
+  const {service, expose} = thumbHarness(t);
+  const load = t.mock.fn(async () => png);
+  const plain = clip({load});
+  service.observe(tile(), plain);
+  expose();
+  await flush();
+  assert.ok(service.peek(plain));
+  assert.equal(service.peek({...plain}), null, 'equal name, size and date prove nothing');
+  const row = sample({id: 'download:12', load});
+  service.observe(tile(), row);
+  expose();
+  await flush();
+  assert.equal(load.mock.callCount(), 2);
+  const refreshed = tile();
+  service.observe(refreshed, {...row});
+  expose();
+  await flush();
+  assert.ok(service.peek({...row}));
+  assert.ok(refreshed.image);
+  assert.equal(load.mock.callCount(), 2);
+  for (const change of [{time: 2}, {size: 5}, {revision: 'b'}, {id: 'download:13'}]) {
+    assert.equal(service.peek({...row, ...change}), null);
+  }
+});
+
+test('a clip keeps its thumbnail through verification and shares it with equal bytes only', async t => {
+  const {service, expose, requests} = thumbHarness(t);
+  const load = t.mock.fn(async () => png);
+  const item = clip({id: 'clipboard:first', load});
+  const strip = tile(), tray = tile(), again = tile();
+  service.observe(strip, item);
+  service.observe(tray, item);
+  expose();
+  await flush();
+  assert.equal(load.mock.callCount(), 1);
+  item.clipKey = digest('ab');
+  assert.ok(service.peek(item), 'verification alone must not lose the thumbnail');
+  service.observe(again, item);
+  expose();
+  await flush();
+  assert.ok(again.image);
+  const copy = clip({id: 'clipboard:second', clipKey: digest('ab'), load});
+  service.observe(tile(), copy);
+  expose();
+  await flush();
+  assert.ok(service.peek(copy));
+  assert.equal(load.mock.callCount(), 1);
+  assert.equal(requests.length, 1);
+  // The same name, size and date with other bytes, and one never verified.
+  for (const other of [clip({id: 'clipboard:third', clipKey: digest('cd'), load}), clip({id: 'clipboard:fourth', load})]) {
+    assert.equal(service.peek(other), null);
+    service.observe(tile(), other);
+    expose();
+    await flush();
+  }
+  assert.equal(load.mock.callCount(), 3);
+});
+
+test('a digest that arrives mid-read neither splits the job nor strands a waiting tile', async t => {
+  const {service, observed, expose, requests} = thumbHarness(t);
+  const reading = Promise.withResolvers();
+  const load = t.mock.fn(() => reading.promise);
+  const item = clip({id: 'clipboard:first', load});
+  const strip = tile(), tray = tile(), later = tile();
+  service.observe(later, item);
+  observed.delete(later);
+  service.observe(strip, item);
+  expose();
+  item.clipKey = digest('ab');
+  service.observe(tray, item);
+  expose();
+  assert.equal(load.mock.callCount(), 1);
+  reading.resolve(png);
+  await flush();
+  assert.ok(strip.image);
+  assert.ok(tray.image);
+  observed.add(later);
+  expose();
+  await flush();
+  assert.ok(later.image, 'a tile observed before the digest still finds the finished work');
+  assert.equal(load.mock.callCount(), 1);
+  assert.equal(requests.length, 1);
+});
+
 // Tiny modal fixture exercises the local preview path without rendering or navigating.
 function previewHarness(t) {
   class Node extends EventTarget {
@@ -181,8 +298,9 @@ test('HTML preview is inert, bounded plain text and only one preview can open', 
   const body = previewHarness(t);
   const text = '<script>example()</script>' + 'x'.repeat(150 * 1024);
   const done = previewFile(new File([text], 'notes.html'));
-  const dialog = body.children[0];
+  // The first one is still waiting for its stylesheet at this point.
   await previewFile(new File([], 'second.txt'));
+  const dialog = body.children[0];
   await flush();
   assert.equal(body.children.length, 1);
   const [, stage, tools] = dialog.children;
@@ -198,6 +316,7 @@ test('video opens locally with metadata only, and closing stops playback and rev
   const body = previewHarness(t);
   const revoke = t.mock.method(URL, 'revokeObjectURL');
   const done = previewFile(new File(['fake bytes'], 'clip.mp4'));
+  await flush();
   const dialog = body.children[0];
   const video = dialog.children[1].children[0];
   const url = video.src;
@@ -215,6 +334,7 @@ test('oversized PDF and image stop before decoding', async t => {
   const body = previewHarness(t);
   for (const [name, limit] of [['large.pdf', 32], ['large.jpg', 40]]) {
     const done = previewFile({name, size: limit * MB + 1});
+    await flush();
     const dialog = body.children[0];
     assert.match(dialog.children[1].children[0].textContent, new RegExp(limit + ' MB'));
     dialog.close();

@@ -3,7 +3,6 @@ import { loadPdf } from './pdf-source.js';
 // Only the encoded WebP survives the job. No PDF text, document, canvas or
 // playable video is retained by the gallery, and posters never go to disk.
 
-
 async function snapshot(surface, signal) {
   signal.throwIfAborted();
   const blob = await surface.convertToBlob({ type: 'image/webp', quality: 0.85 });
@@ -105,7 +104,8 @@ export function createPdfPosters() {
       if (signal.aborted) stop();
       else {
         await cleanup;
-        idle = setTimeout(stop, 15_000);
+        // The gallery may have closed during cleanup. Arm nothing after that.
+        if (worker) idle = setTimeout(stop, 15_000);
       }
     }
   }

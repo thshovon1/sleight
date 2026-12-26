@@ -1,0 +1,10 @@
+{
+  "version": "3.0.0",
+  "files": 8,
+  "bytesPerFile": 262144,
+  "first": "digest",
+  "beforeRelease": 0,
+  "firstPublishedAfter": 8,
+  "afterPaste": 8,
+  "digestCallsAtObservation": 8
+}

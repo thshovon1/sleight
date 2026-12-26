@@ -2,10 +2,16 @@ import { byId } from './elements.js';
 import { windowFor } from './window.js';
 
 const navigationKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
+const focusable = 'button, input, select, textarea, a[href], [tabindex]';
 
 function clips() {
   const strip = byId('quick');
   return strip.hidden ? [] : [...strip.querySelectorAll('.quick-choose')];
+}
+
+function columnsOf(grid, results) {
+  if (grid.classList.contains('rows')) return 1;
+  return results?.columns ?? getComputedStyle(grid).gridTemplateColumns.split(' ').length;
 }
 
 function nextFocus(key, target, lastClip) {
@@ -17,18 +23,19 @@ function nextFocus(key, target, lastClip) {
     return;
   }
   const inStrip = target.matches('.quick-choose');
-  if (!inStrip && !target.matches('.pick')) return;
+  // Scrolling far away recycles the focused row. Its place still counts.
+  const recycled = target === document.body ? results?.keep() ?? -1 : -1;
+  if (!inStrip && recycled < 0 && !target.matches('.pick')) return;
   if (inStrip && key === 'ArrowUp') return byId('query');
   if (inStrip && key === 'ArrowDown') return first() ?? target;
   const picks = inStrip ? clips() : [...grid.querySelectorAll('.pick')];
   const local = picks.indexOf(target);
-  if (local < 0) return;
+  if (local < 0 && recycled < 0) return;
   const list = inStrip ? undefined : results;
-  const index = local + (list?.start ?? 0);
+  const index = recycled < 0 ? local + (list?.start ?? 0) : recycled;
   const count = list?.count ?? picks.length;
   const vertical = key === 'ArrowUp' || key === 'ArrowDown';
-  const columns = !vertical || grid.classList.contains('rows') ? 1 :
-    getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+  const columns = vertical ? columnsOf(grid, list) : 1;
   if (key === 'ArrowUp' && index < columns) {
     const above = clips();
     return above.find(pick => pick.dataset.item === lastClip) ?? above[0] ?? byId('query');
@@ -42,10 +49,22 @@ function nextFocus(key, target, lastClip) {
   return list ? list.at(destination) : picks[destination];
 }
 
+// The result window has already scrolled its row into view. The browser
+// would center it, which makes every step near an edge jump.
+function moveFocus(node) {
+  if (!node.matches('.pick')) node.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  node.focus({ preventScroll: true });
+}
+
+function reachable(node) {
+  return node.tabIndex >= 0 && !node.disabled && !node.closest('[inert]') && node.getClientRects().length &&
+    getComputedStyle(node).visibility === 'visible';
+}
+
 function wrapTab(event) {
-  const focusable = [...byId('panel').querySelectorAll('button, input, select, [tabindex]')]
-    .filter(el => el.tabIndex >= 0 && !el.disabled && el.getClientRects().length);
-  const first = focusable[0], last = focusable.at(-1);
+  const controls = [...byId('panel').querySelectorAll(focusable)];
+  const first = controls.find(reachable);
+  const last = controls.findLast(reachable);
   if (!first) return;
   const boundary = event.shiftKey ? first : last;
   if (document.activeElement === document.body || document.activeElement === boundary) {
@@ -54,32 +73,47 @@ function wrapTab(event) {
   }
 }
 
-export function bindKeys({ close, attach, reset }) {
+export function bindKeys({ close, attach, reset, dismiss }) {
   const query = byId('query');
   // Remember only an ID. Refreshing the gallery can replace all its buttons.
   let lastClip;
+
+  // Each press undoes one step, whichever view it is in.
+  function back() {
+    if (dismiss()) return;
+    if (query.value || byId('kind').value !== 'all') reset();
+    else close();
+  }
+
+  function navigate(event) {
+    const { key, target } = event;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || target.closest?.('#inspector')) return;
+    const next = nextFocus(key, target, lastClip);
+    if (!next) return;
+    if (key === 'ArrowDown' && target.matches('.quick-choose')) lastClip = target.dataset.item;
+    event.preventDefault();
+    moveFocus(next);
+  }
+
   document.addEventListener('keydown', event => {
     if (event.isComposing || event.defaultPrevented || document.querySelector('dialog[open]')) return;
-    const { key, target, ctrlKey, metaKey } = event;
+    const { key, target, repeat } = event;
+    const command = event.ctrlKey || event.metaKey;
     if (key === 'Tab') return wrapTab(event);
     if (key === 'Escape') {
       event.preventDefault();
-      if (query.value || byId('kind').value !== 'all') reset();
-      else close();
-    } else if ((ctrlKey || metaKey) && key === 'Enter') {
+      if (!repeat) back();
+    } else if (key === 'Enter' && repeat) {
+      // A held key clicks a button over and over. One press is one choice.
+      event.preventDefault();
+    } else if (key === 'Enter' && command) {
       event.preventDefault();
       if (!byId('tray').hidden) attach();
-    } else if (key === '/' && target !== query && !ctrlKey && !metaKey) {
+    } else if (key === '/' && target !== query && !command) {
       event.preventDefault();
       query.focus();
       query.select();
-    } else if (navigationKeys.has(key) && !event.altKey && !ctrlKey && !metaKey && !event.shiftKey) {
-      const next = nextFocus(key, target, lastClip);
-      if (!next) return;
-      if (key === 'ArrowDown' && target.matches('.quick-choose')) lastClip = target.dataset.item;
-      event.preventDefault();
-      next.focus();
-    }
+    } else if (navigationKeys.has(key)) navigate(event);
   });
 }
 

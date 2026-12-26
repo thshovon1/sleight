@@ -15,7 +15,7 @@ function local(ref, owner = 'manifest.json') {
 }
 
 test('MV3 entry points and minimal existing permission list stay consistent', () => {
-  assert.equal(manifest.version, '3.0.0');
+  assert.equal(manifest.version, '4.0.0');
   assert.equal(manifest.manifest_version, 3);
   assert.ok(manifest.description.length <= 132);
   assert.deepEqual([...manifest.permissions].sort(), ['clipboardRead','downloads','scripting','storage']);
@@ -60,4 +60,42 @@ test('chooser references existing controls and usable page structure', () => {
     for (const [,id] of read(file).matchAll(/byId\('([^']+)'\)/g)) assert.ok(html.includes('id="'+id+'"'), file + ' #' + id);
   }
   for (const name of ['grid', 'list','attach','browse','review','query','quick','files']) assert.ok(html.includes('id="'+name+'"'));
+});
+
+// The eager graph is a budget. A secondary view must arrive through import()
+// and loadStyle(), or every upload click pays for it.
+function eager(entry, seen = new Set()) {
+  if (seen.has(entry)) return seen;
+  seen.add(entry);
+  for (const [, ref] of read(entry).matchAll(/^(?:import|export)\s[^;]*?from\s*['"](\.{1,2}\/[^'"]+)['"]/gm)) {
+    eager(join(dirname(entry), ref), seen);
+  }
+  return seen;
+}
+
+test('opening the picker loads no menu, dialog, preview, editor, decoder or saved-file code', () => {
+  const graph = [...eager('chooser.js')].map(path => path.split(sep).join('/'));
+  for (const path of ['ui/commands.js', 'ui/sheets.js', 'ui/inspector.js', 'ui/prepare-selection.js',
+    'media/preview.js', 'media/viewer.js', 'media/quick-shell.js', 'media/posters.js', 'media/pdf-source.js', 'sources/vault.js']) {
+    assert.ok(!graph.includes(path), path + ' must load on first use');
+  }
+  const styles = [...read('chooser.html').matchAll(/rel="stylesheet" href="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(styles, ['shared/base.css', 'ui/chooser.css']);
+});
+
+test('every deferred stylesheet is requested by the view that needs it', () => {
+  const source = files.filter(path => path.endsWith('.js')).map(read).join('\n');
+  const linked = files.filter(path => path.endsWith('.html')).map(read).join('\n');
+  for (const path of files.filter(path => path.endsWith('.css'))) {
+    const name = path.split(sep).at(-1);
+    assert.ok(source.includes("'./" + name + "'") || linked.includes(name), path + ' is never loaded');
+  }
+});
+
+test('no remote endpoint, telemetry or test hook ships in the runtime', () => {
+  for (const file of files.filter(path => path.endsWith('.js') && !path.startsWith('vendor'))) {
+    const source = read(file);
+    assert.doesNotMatch(source, /\b(?:XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts\(['"]https?:)/, file);
+    assert.doesNotMatch(source, /performance\.(?:mark|measure)\(|__test|console\.(?:log|debug|info)\(/, file);
+  }
 });

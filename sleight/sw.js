@@ -20,15 +20,15 @@ function exclusive(task) {
   return result;
 }
 
-function sessions(update) {
+function sessions(update, settings = () => ({})) {
   return exclusive(async () => {
-    const stored = await chrome.storage.session.get(sessionKey);
+    const [stored, options] = await Promise.all([chrome.storage.session.get(sessionKey), settings()]);
     const records = stored[sessionKey] || {};
     const before = JSON.stringify(records);
     for (const [id, entry] of Object.entries(records)) {
       if (Date.now() - entry.created > (entry.chooser ? sessionTTL : claimTTL)) delete records[id];
     }
-    const result = update(records);
+    const result = update(records, options);
     if (before !== JSON.stringify(records)) await chrome.storage.session.set({ [sessionKey]: records });
     return result;
   });
@@ -80,12 +80,12 @@ async function openSession({ sessionId, field }, sender) {
       field?.origin !== origin || pageReason(sender.tab.url) || typeof field.accept !== 'string' ||
       field.accept.length > 8192 || typeof field.multiple !== 'boolean') return failed;
 
-  const { offSites = [] } = await chrome.storage.local.get('offSites');
-  if (offSites.includes(site) || offSites.includes(new URL(origin).hostname)) return failed;
   const { maxBytes } = field;
   const hasLimit = Number.isSafeInteger(maxBytes) && maxBytes > 0 && maxBytes <= 2 ** 30;
   const { tab, frameId, documentId } = sender;
-  return sessions(records => {
+  // Read the site switch alongside the session records. Every upload click waits here.
+  return sessions((records, { offSites = [] }) => {
+    if (offSites.includes(site) || offSites.includes(new URL(origin).hostname)) return failed;
     if (records[sessionId]) return failed;
     for (const [id, entry] of Object.entries(records)) {
       if (entry.tabId === tab.id) delete records[id];
@@ -96,7 +96,7 @@ async function openSession({ sessionId, field }, sender) {
         accept: field.accept, multiple: field.multiple, ...(hasLimit ? { maxBytes } : {}) },
     };
     return success;
-  });
+  }, () => chrome.storage.local.get('offSites'));
 }
 
 function claimedChooser(sender) {

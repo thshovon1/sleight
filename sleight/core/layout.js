@@ -13,12 +13,25 @@ export function layoutFor(accept, filter = 'all', preference = 'auto') {
   return types.length && !types.some(visual) ? 'list' : 'grid';
 }
 
-// Limit both extremes. Reserve a full row below the clipboard for photos,
-// and leave the title, search and footer in place throughout a search.
-export function pickerHeight(view, count, clips) {
-  const header = 168;
-  const filmstrip = clips > 1 ? 184 : clips ? 100 : 0;
-  const results = count === 0 ? 144 : view === 'list'
-    ? Math.min(count, 5) * 76 : Math.min(2, Math.ceil(count / 4)) * 164;
-  return Math.min(650, Math.max(392, header + filmstrip + results + 80));
+// The host window alone decides the panel's size. File counts and late sources
+// never do, so nothing moves under a pointer. The classic page bridge cannot
+// import this module and repeats these numbers. A test compares the two.
+export const COMPACT_WIDTH = 698;
+export const PANE_WIDTH = 944;
+export const SPLIT_WIDTH = 800;
+const COMPACT_HEIGHT = 596;
+const TALL_HEIGHT = 695;
+const MARGIN = 16;
+
+export function pickerHeight(viewport, tall = false) {
+  const available = Math.max(270, (Number(viewport) || 800) - MARGIN);
+  return Math.min(tall ? TALL_HEIGHT : COMPACT_HEIGHT, available);
 }
+
+// Widen only when both panes fit. A smaller window previews in place.
+export function pickerWidth(viewport, pane = false) {
+  const available = (Number(viewport) || 0) - MARGIN;
+  return Math.min(pane && available >= SPLIT_WIDTH ? PANE_WIDTH : COMPACT_WIDTH, available);
+}
+
+export const paneMode = width => width >= SPLIT_WIDTH ? 'split' : 'single';

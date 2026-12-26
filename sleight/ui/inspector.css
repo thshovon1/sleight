@@ -1,0 +1,41 @@
+/* The pane sits one shade below the results. The stage takes whatever the
+   caption and the controls leave, and keeps that size while a file loads. */
+#inspector {display:flex;flex-direction:column;min-width:0;min-height:0;border-left:1px solid var(--line);background:var(--sunken)}
+#inspector[data-mode=single] {border:0}
+.inspector-bar {display:flex;flex:none;align-items:center;gap:2px;height:38px;padding:0 8px 0 16px}
+.inspector-heading {font-size:13px;font-weight:600}
+.inspector-back {margin-left:-10px;padding:0 10px;color:var(--text);outline-offset:-2px}
+.inspector-bar .preview-files {margin-left:auto}
+.inspector-bar :is(.btn,.icon-btn) {height:30px}
+.inspector-bar .icon-btn {width:32px}
+.inspector-count {min-width:46px;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap}
+#inspector .preview-tools {flex-wrap:nowrap;height:30px;min-height:0;padding:0 8px;border:0}
+#inspector .preview-tools :is(.btn,.icon-btn) {height:28px}
+#inspector .preview-tools:empty {display:flex}
+#inspector pre {padding:0 4px}
+
+/* The gallery's thumbnail holds the place of a file that is still loading. */
+.preview-stage .preview-thumb {width:100%;height:100%;object-fit:scale-down;box-shadow:none}
+.preview-message .btn {display:flex;margin:12px auto 0;background:var(--bg);color:var(--text)}
+
+/* One line of facts, so a page count that arrives late cannot shrink the stage. */
+.inspector-caption {flex:none;padding:2px 16px 8px}
+.inspector-name {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:14.5px;font-weight:600;line-height:19px;overflow-wrap:anywhere}
+.inspector-details {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-top:1px;color:var(--muted);font-size:12.5px;line-height:18px;font-variant-numeric:tabular-nums}
+.inspector-action {margin:0 16px 10px;height:30px;background:var(--bg)}
+.inspector-action.chosen {border-color:var(--accent);color:var(--ink)}
+
+@media(max-height:540px) {.inspector-name {-webkit-line-clamp:2}}
+/* A short window puts the file beside its caption, so it stays legible. */
+@media(max-height:480px) {
+  #inspector {display:grid;grid-template:38px minmax(0,1fr) auto auto / minmax(0,1fr) minmax(0,1fr)}
+  .inspector-bar {grid-column:1 / -1;height:auto}
+  #inspector .preview-stage {grid-area:2 / 1 / 5}
+  #inspector .preview-tools {grid-area:3 / 2;flex-wrap:wrap;justify-content:flex-start;height:auto;padding:0 4px}
+  .inspector-caption {grid-area:2 / 2;padding:10px 12px 4px 8px;overflow:hidden}
+  .inspector-action {grid-area:4 / 2;margin:4px 12px 10px 8px;padding:0 4px}
+}
+/* Here only the keys zoom and turn pages. The full preview has the buttons. */
+@media(max-height:400px) {
+  #inspector .preview-tools {display:none}
+}

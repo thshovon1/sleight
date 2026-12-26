@@ -1,0 +1,48 @@
+== browser.regression.mjs clipboard
+PASS clipboard · a previewed document survives new clipboard reads, but not turning the clipboard off
+PASS clipboard · a saved picture chosen together with its pasted original can be prepared and undone separately
+PASS clipboard · files attach with exact bytes while every digest is blocked
+PASS clipboard · verification keeps tiles, focus, order and selection
+PASS clipboard · files with identical metadata stay separate
+PASS clipboard · automatic re-reads of one copied image keep a single selected tile
+exit code 0
+== browser.regression.mjs geometry
+PASS geometry · in a narrow window every change to the results uncovers them, and widening keeps the focus
+PASS geometry · late files never move the panel, and the pane opens and closes in place from every corner
+PASS geometry · a narrow window previews in place, and 340 by 300 keeps every way out
+PASS geometry · hover buttons and messages never cover what they belong to
+exit code 0
+== browser.regression.mjs stability
+PASS stability · a file arriving between press and release never changes what the click chooses
+PASS stability · an image copied elsewhere keeps the visible rows still and offers a way to reach it
+PASS stability · a clip arriving above a short list never moves the file under the pointer
+exit code 0
+== browser.regression.mjs keyboard
+PASS keyboard · Escape stops a preview that is still loading, and nothing else
+PASS keyboard · arrows, Home and End move the preview through 400 files without selecting
+PASS keyboard · Enter and the pane button edit one selection and never attach
+PASS keyboard · each Escape closes one level: preview, filters, picker
+exit code 0
+== browser.regression.mjs preview
+PASS preview · the eye on another file shows that file, and on the same file closes the pane
+PASS preview · page and zoom keys work from the file list while a PDF is previewed
+PASS preview · PDF pages, images, Bangla text, broken and unsupported files
+PASS preview · full preview opens over the pane and returns to it
+PASS preview · 100 fast steps show only the current file
+exit code 0
+== browser.regression.mjs media
+PASS media · locked PDFs, playing videos, 35 megapixel images and images over the limit
+PASS media · fast steps across heavy files end on the right one, and a locked PDF still attaches
+exit code 0
+== browser.regression.mjs delivery
+PASS delivery · one click attaches with one input and one change event
+PASS delivery · selecting inside the preview never triggers a one-click transfer
+PASS delivery · labels, showPicker and inputs outside the document
+PASS delivery · a field that changes underneath the picker receives nothing
+PASS delivery · folder inputs keep the browser picker
+PASS delivery · an embedded field on another origin always asks first
+exit code 0
+== browser.regression.mjs upgrade
+PASS upgrade · 3.0 pins, settings and extension ID survive the update
+PASS upgrade · a rollback to 3.0 reads everything 4.0 saved
+exit code 0

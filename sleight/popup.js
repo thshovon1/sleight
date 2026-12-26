@@ -1,5 +1,6 @@
 import { icons } from './shared/icons.js';
 import { applyTheme, getPrefs, openFileAccess, setSite } from './shared/prefs.js';
+import { loadStyle } from './shared/styles.js';
 
 const byId = id => document.getElementById(id);
 const send = message => chrome.runtime.sendMessage(message);
@@ -66,6 +67,7 @@ function showSnapshot(capture) {
   onPress('preview', async () => {
     const [{ readCapture }, { previewFile }] = await Promise.all([
       import('./sources/inputs.js'), import('./media/preview.js'),
+      loadStyle(new URL('./media/preview.css', import.meta.url).href),
     ]);
     const current = await readCapture();
     if (!current || current.createdAt !== capture.createdAt) {

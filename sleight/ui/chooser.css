@@ -1,239 +1,227 @@
+/* Fixed rows sit above and below one flexible body. Breakpoints change these
+   sizes, so a result, a badge or a message can never move the controls. */
 html,body,#panel {height:100%;overflow:hidden}
-#panel {--pad:18px;display:flex;flex-direction:column;animation:appear .16s var(--ease)}
-@keyframes appear {from {opacity:.2;transform:translateY(3px)}}
-#panel > :not(#scroll) {flex-shrink:0}
-.header,.search,.tools,.views,#tabs,.filter,.tray,#review,#stack,.quick-row,.quick-actions,.quick-choose,.actions,.sheet-head,.order-row,#notice,#context,.clip-label {display:flex;align-items:center}
-#destination,.filename,.quick-title,.quick-sub,.detail,.order-title,.sheet-head h2,#context span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+#panel {--pad:18px;--head:54px;--find:41px;--tools:46px;--dock:64px;--gap:12px;--columns:4;--art:110px;--clip:98px;--hang:8px;--pane:clamp(310px,36.5%,344px);--context:0px;display:flex;flex-direction:column;animation:appear .12s var(--ease)}
+#panel > * {flex-shrink:0}
+#panel.busy {cursor:progress}
+#panel.drag {box-shadow:inset 0 0 0 2px var(--accent)}
+#panel.drag #scroll {background:var(--soft)}
+#inactive {padding:24px}
+@keyframes appear {from {opacity:.4}}
+.header,.search,.tools,#tabs,.filter,.views,#context,.clip-label,.quick-row,.quick-choose,.quick-actions,.actions,#notice,.dock,.tray,#review,#stack {display:flex;align-items:center}
+#destination,#context span,.filename,.quick-title,.quick-sub,.detail,#idle,.tally > * {min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 
-/* Keep common actions in one line and leave room for the receiving host. */
-.header {gap:8px;height:60px;padding:0 12px 0 var(--pad)}
-.header img {width:30px;height:30px}
-.header strong {font-size:20px;letter-spacing:-.55px;font-weight:650}
-#destination {margin:0 auto 0 8px;padding-left:16px;border-left:1px solid var(--border);line-height:21px;color:var(--muted)}
-#browse {height:35px;font-size:14px;gap:9px;padding:0 10px;color:var(--text)}
-.header .icon-btn:last-child svg {width:21px;height:21px}
-.search-bar {padding:0 var(--pad)}
-.search {background:var(--surface);border-radius:11px;height:43px;border:1px solid var(--line);gap:11px;padding:0 13px;color:var(--muted);transition:box-shadow .14s,border-color .14s}
-.search:focus-within {border-color:color-mix(in srgb,var(--accent) 62%,var(--line));box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 10%,transparent)}
-#query {background:none;outline:none;border:none;min-width:0;padding:0;color:var(--text);flex:1;font-size:15px}
-#query::placeholder {color:var(--subtle)}
-kbd {font:13px system-ui;border:1px solid var(--border);border-radius:5px;padding:1px 6px;color:var(--muted)}
-.search:focus-within kbd,.search:has(input:not(:placeholder-shown)) kbd {display:none}
+.header {height:var(--head);gap:4px;padding:0 10px 0 var(--pad)}
+.header img {width:25px;height:25px;margin-right:4px}
+.header strong {font-size:18px;font-weight:645;letter-spacing:-.6px}
+#destination {margin:0 auto 0 10px;padding-left:14px;border-left:1px solid var(--border);color:var(--muted);font-size:13px}
+#browse {color:var(--text)}
+.search {position:relative;height:var(--find);margin:0 var(--pad);gap:10px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--muted);cursor:text}
+.search:focus-within {border-color:var(--accent)}
+#query {flex:1;min-width:0;height:100%;padding:0;border:0;outline:0;background:none;color:var(--text);font-size:14.5px}
+#query::placeholder {color:var(--subtle);opacity:1}
+kbd {min-width:20px;padding:0 6px;border:1px solid var(--border);border-radius:5px;color:var(--muted);font-family:inherit;font-size:12px;line-height:18px;text-align:center}
+/* Out of the flow, so the clear button sits at the edge while this is hidden. */
+.search kbd {position:absolute;right:12px}
+.search:is(:focus-within,:has(input:not(:placeholder-shown))) kbd {visibility:hidden}
 
-/* A single file has room for details. More files share a horizontal strip. */
-#quick {margin:15px var(--pad) 0}
-.quick-row {background:var(--surface);border:1px solid var(--line);border-radius:12px;gap:6px;padding:8px 10px}
-.quick-choose {min-width:0;flex:1;gap:13px;text-align:left;border-radius:8px}
-.quick-row .quick-choose > span:nth-child(2) {min-width:0;flex:1}
-.quick-choose .visual {width:94px;height:58px;flex:none;border-radius:7px}
-.quick-row .visual img {object-fit:contain}
-.quick-title,.quick-sub,.detail,.filename,.order-title {display:block}
-.quick-title {font-weight:620;font-size:15px}
-.quick-sub,.detail,.tray small {font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.4}
-.quick-actions {gap:3px}
-.quick-actions .btn {gap:6px}
-.quick-row:has([aria-pressed=true]) {background:var(--soft);border-color:var(--accent)}
-.quick-box {width:21px;height:21px;border:1.5px solid var(--subtle);border-radius:50%;display:grid;place-items:center;flex:none;font-size:12px;font-weight:650}
-.quick-box svg {opacity:0}
-[aria-pressed=true] .quick-box {background:var(--primary);border-color:transparent;color:white}
-[aria-pressed=true] .quick-box svg {opacity:1}
-.clip-label {justify-content:space-between;padding:0 2px;margin-bottom:8px}
-.clip-label strong {font-size:16px;display:flex;gap:8px;align-items:baseline;font-weight:625;letter-spacing:-.2px}
-.clip-label strong span {font-size:14px;font-weight:450;font-variant-numeric:tabular-nums;color:var(--muted)}
-.clip-label small,.paste-hint {font-size:12.5px;color:var(--muted);font-weight:400}
-.paste-hint {margin-left:10px}
-.clip-strip {display:flex;gap:9px;overflow-x:auto;overscroll-behavior:contain;scroll-snap-type:x proximity;padding:3px;margin:0 -3px}
-.clip {position:relative;flex:0 0 calc((100% - 18px)/3);scroll-snap-align:start;scroll-margin:3px}
-.clip-strip:has(.clip:nth-child(2):last-child) .clip {flex-basis:calc((100% - 9px)/2)}
-.clip-strip:has(.clip:nth-child(4)) .clip {flex-basis:calc((100% - 27px)/4)}
-.clip-strip:has(.clip:nth-child(5)) .clip {flex-basis:calc((100% - 58px)/4)}
-.clip .visual img:not(.fit) {object-position:center 36%}
-.clip .quick-choose {position:relative;width:100%}
-.clip .quick-choose .visual {width:100%;height:clamp(80px,20.5vh,138px);border-radius:10px}
-.clip-source {position:absolute;left:6px;bottom:6px;padding:4px;background:var(--bg);border-radius:5px;display:grid}
-
-.tools {margin:6px var(--pad) 0;border-bottom:1px solid var(--line);height:49px;gap:11px}
-#tabs {align-self:stretch;gap:23px;margin-right:auto}
-#tabs button {height:100%;position:relative;font-weight:500;color:var(--muted);font-size:14.5px;min-width:21px}
-#tabs button[aria-pressed=true],#tabs button:hover {color:var(--text)}
-#tabs button[aria-pressed=true] {font-weight:620}
-#tabs button[aria-pressed=true]::after {position:absolute;content:"";bottom:-1px;left:0;right:0;height:3px;border-radius:2px;background:var(--accent)}
-#tabs [data-icon] svg {width:16px}
-.filter {gap:4px;color:var(--muted);position:relative}
-.filter select {font-size:13px;background:var(--bg);border:0;cursor:pointer;max-width:110px}
-.filter select option {background:var(--bg);color:var(--text)}
-.views {gap:2px;padding-left:11px;position:relative}
-.views:before {content:"";width:1px;height:18px;background:var(--border);position:absolute;left:0}
-.views [aria-pressed=true],.filter.active {color:var(--ink)}
-#context {gap:6px;padding:9px var(--pad) 0}
-#context button {display:flex;align-items:center;gap:7px;min-width:0;border-radius:7px;color:var(--ink);background:var(--soft);font-size:12px;padding:4px 8px}
+.tools {height:var(--tools);gap:6px;padding:0 calc(var(--pad) - 6px) 0 var(--pad);border-bottom:1px solid var(--line)}
+#tabs {align-self:stretch;gap:22px;margin-right:auto}
+#tabs button {position:relative;height:100%;min-width:20px;color:var(--muted);font-weight:580}
+#tabs button:is(:hover,[aria-pressed=true]) {color:var(--text)}
+#tabs button[aria-pressed=true]::after {content:"";position:absolute;inset:auto 0 -1px;height:3px;border-radius:2px;background:var(--accent)}
+.filter {position:relative;height:32px;gap:5px;padding:0 6px;border-radius:8px;color:var(--muted)}
+.filter::after {content:"";width:6px;height:6px;margin:-3px 2px 0 1px;border:solid;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}
+.filter select {appearance:none;height:100%;padding:0;border:0;background:var(--bg);font-size:13px;cursor:pointer;field-sizing:content}
+.filter:hover,.filter.active select {color:var(--text)}
+.filter.active {color:var(--ink)}
+.views {gap:2px}
+.tools .icon-btn {width:32px;height:32px;border-radius:8px}
+.views [aria-pressed=true] {background:var(--hover);color:var(--text)}
+#peek[aria-pressed=true] {background:var(--soft);color:var(--ink)}
+#context {gap:6px;padding:8px var(--pad) 0}
+#context button {display:flex;align-items:center;gap:7px;min-width:0;height:28px;padding:0 9px;border-radius:7px;background:var(--soft);color:var(--ink);font-size:12.5px}
 #context i {display:flex}
-.indexing progress {width:100%;height:9px;accent-color:var(--primary)}
 
-/* The result window owns grid padding. Rows share one stride at any width. */
-#scroll {min-height:0;flex:1;overflow:auto;overflow-anchor:none;overscroll-behavior:contain;overflow-wrap:anywhere;padding:14px var(--pad) 16px}
-#files {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 12px;align-items:start}
-.entry {min-width:0;position:relative}
-.pick {display:block;text-align:left;border-radius:10px;width:100%;min-width:0;position:relative}
-.visual {position:relative;display:grid;place-items:center;overflow:hidden;border-radius:10px;background:var(--surface);color:var(--muted)}
-.visual::after {content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 9%,transparent);border-radius:inherit;pointer-events:none}
-.visual img {width:100%;height:100%;object-fit:cover;position:absolute;inset:0;pointer-events:none}
-.visual img.fit,.visual img.pdf-cover {object-fit:contain}
-.visual .pdf {color:#eb5850}
-.visual .document {color:#5d89ed}
-.visual .video {color:#9a78ef}
-.visual .archive {color:#c58c37}
-.visual .image {color:#50a7a1}
-.visual .ext {position:absolute;top:calc(50% + 7px);padding:1px 5px;background:var(--raised);border:1px solid var(--line);border-radius:4px;font-size:10px;font-weight:700;letter-spacing:.03em}
-.visual:has(.pdf) .ext {background:#bc3434;color:#fff}
-.pick .visual {height:110px}
-.pick .visual,.clip .visual {transition:box-shadow .14s var(--ease),transform .14s var(--ease)}
-.pick:hover .visual,.clip .quick-choose:hover .visual {box-shadow:0 0 0 1px var(--border);transform:translateY(-1px)}
-.pick[aria-pressed=true] .visual,.clip .quick-choose[aria-pressed=true] .visual {box-shadow:0 0 0 2px var(--accent);transform:none}
-.check {position:absolute;left:7px;top:7px;display:grid;place-items:center;background:var(--primary);color:white;border-radius:50%;min-width:23px;height:23px;padding:0 3px;opacity:0;transition:opacity .12s;box-shadow:0 1px 4px #0003;font:600 13px system-ui}
-[aria-pressed=true] .check {opacity:1}
+/* The preview column takes width from the results only when both still fit. */
+.body {flex:1 1 0;min-height:0;display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr)}
+#scroll,#fresh {grid-area:1 / 1}
+#scroll {--gutter:10px;overflow:hidden scroll;overflow-anchor:none;overscroll-behavior:contain;padding:10px calc(var(--pad) - var(--gutter)) 16px var(--pad);outline-offset:-2px}
+#scroll,.clip-strip {scrollbar-width:auto;scrollbar-color:auto}
+#scroll::-webkit-scrollbar {width:var(--gutter)}
+.clip-strip::-webkit-scrollbar {height:8px}
+:is(#scroll,.clip-strip)::-webkit-scrollbar-thumb {border:3px solid var(--bg);border-radius:8px;background:var(--border)}
+:is(#scroll,.clip-strip)::-webkit-scrollbar-thumb:hover {background:var(--subtle)}
+#panel[data-pane=split] {--columns:3}
+[data-pane=split] .body {grid-template-columns:minmax(480px,1fr) var(--pane)}
+[data-pane=single] #inspector {grid-area:1 / 1}
+[data-pane=single] :is(#scroll,#fresh) {visibility:hidden}
+#fresh {justify-self:center;align-self:start;margin-top:10px;z-index:1;background:var(--raised);box-shadow:var(--shadow);animation:appear .12s var(--ease)}
+#notice {gap:12px;justify-content:space-between;min-height:42px;margin-bottom:12px;padding:4px 5px 4px 12px;border-radius:9px;background:var(--soft);font-size:13px}
+#notice .btn {height:32px;background:var(--bg)}
+
+/* Clipboard tiles match the grid columns below them, whatever their number, so
+   a new one never resizes the tile under the pointer. */
+#quick {margin-bottom:12px}
+.clip-label,#files-title {min-height:30px;margin-bottom:4px;font-size:13px;font-weight:615;line-height:30px}
+.clip-label {justify-content:space-between;gap:12px}
+.clip-label h2 {font:inherit}
+.clip-label h2 span::before {content:" · "}
+.clip-label small,.paste-hint {color:var(--muted);font-size:12px;font-weight:420}
+.clip-strip {display:flex;gap:var(--gap);margin:0 -4px;padding:4px;overflow:scroll hidden;overscroll-behavior-x:contain;scroll-padding:4px}
+.clip {position:relative;flex:0 0 calc((100% - (var(--columns) - 1)*var(--gap))/var(--columns))}
+.clip .quick-choose {position:relative;width:100%;border-radius:9px}
+.clip .visual {width:100%;height:var(--clip)}
+.clip-source {position:absolute;left:6px;bottom:6px;display:grid;padding:4px;border-radius:5px;background:var(--bg);color:var(--muted)}
+.quick-row {gap:4px;padding:8px;border:1px solid var(--line);border-radius:10px}
+.quick-row:has([aria-pressed=true]) {border-color:var(--accent);background:var(--soft)}
+.quick-row .quick-choose {flex:1;min-width:0;gap:13px;border-radius:7px;text-align:left}
+.quick-text {flex:1;min-width:0}
+.quick-row .visual {width:82px;height:54px;border-radius:6px}
+.quick-row .visual img {object-fit:contain}
+.quick-title,.quick-sub {display:block}
+.quick-title {font-size:14px;font-weight:600}
+.paste-hint {margin-left:10px}
+.quick-sub {margin-top:2px}
+.quick-sub,.detail,.tally small {color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+.quick-box {display:grid;place-items:center;flex:none;width:22px;height:22px;margin-right:6px;border:1.5px solid var(--subtle);border-radius:50%;font-size:12px;font-weight:650}
+.quick-box svg {opacity:0;stroke-width:3}
+[aria-pressed=true] > .quick-box {border-color:transparent;background:var(--primary);color:var(--on-primary)}
+[aria-pressed=true] > .quick-box svg {opacity:1}
+
+/* Tiles keep one artwork height at every width, so opening the preview never
+   changes the row stride. Three states stay apart: a plate marks the inspected
+   file, a ring with a number the selected ones, an outline the focused one. */
+#files {display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:14px var(--gap);align-items:start}
+.entry {position:relative;border-radius:9px}
+.pick {position:relative;display:block;width:100%;min-width:0;border-radius:8px;text-align:left;outline-offset:3px}
+.visual {position:relative;display:grid;place-items:center;flex:none;overflow:hidden;border-radius:8px;background:var(--surface);color:var(--muted)}
+.visual::after {content:"";position:absolute;inset:0;border:1px solid var(--text);border-radius:inherit;opacity:.09;pointer-events:none}
+.visual img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.visual img:is(.fit,.pdf-cover) {object-fit:contain}
+.pdf {color:light-dark(#d03a34,#f2736b)}
+.document {color:light-dark(#3a68d4,#7ea2f7)}
+.video {color:light-dark(#7a55d6,#ab8ff5)}
+.archive {color:light-dark(#9a6614,#d6a04b)}
+.image {color:light-dark(#2b8079,#63bcb5)}
+.ext {position:absolute;bottom:14px;padding:1px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--muted);font-size:10px;font-weight:680;letter-spacing:.03em}
+.pick .visual {height:var(--art)}
+:is(.pick,.clip .quick-choose):hover .visual::after {opacity:.32}
+:is(.pick,.clip .quick-choose)[aria-pressed=true] .visual {box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)}
+.current::before {content:"";position:absolute;inset:-4px;border:1px solid var(--control);border-radius:12px;background:var(--hover)}
+.check {position:absolute;left:7px;top:7px;display:grid;place-items:center;min-width:22px;height:22px;padding:0 4px;border-radius:11px;background:var(--primary);color:var(--on-primary);font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;opacity:0;box-shadow:0 1px 4px #0005}
+[aria-pressed=true] > .check {opacity:1}
 .check svg {stroke-width:3}
 .info {display:block;min-width:0;margin:7px 1px 0}
-.filename {font-size:13.5px;font-weight:580;unicode-bidi:isolate;line-height:19px}
-.detail {font-variant-numeric:tabular-nums;font-size:12.5px;line-height:17px}
+.filename {display:flex;white-space:pre;font-size:14px;font-weight:590;line-height:19px;letter-spacing:-.1px}
+.stem {min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tail {flex:none}
+.detail {display:block;line-height:18px}
 .detail em {color:var(--ink);font-style:normal}
-.actions {position:absolute;top:5px;right:5px;gap:3px;opacity:0;transition:opacity .12s var(--ease);pointer-events:none}
-.actions .icon-btn {width:28px;height:28px;background:var(--bg);border:1px solid var(--line);color:var(--text);box-shadow:0 2px 5px #0002;border-radius:8px}
+.actions {position:absolute;top:6px;right:6px;gap:4px;opacity:0;pointer-events:none;transition:opacity .12s var(--ease)}
+.actions .icon-btn {width:30px;height:30px;border-color:var(--line);border-radius:8px;background:var(--bg);color:var(--text)}
 :is(.entry,.clip):is(:hover,:focus-within) .actions {opacity:1;pointer-events:auto}
-#files.rows {display:block}
-.rows .entry {display:flex;align-items:center;height:76px;border-bottom:1px solid var(--line);padding:0 8px}
-.rows .entry:hover,.rows .entry:focus-within {background:var(--surface);border-radius:9px}
-.rows .entry:has([aria-pressed=true]) {background:var(--soft);border-radius:9px;border-bottom-color:transparent}
-.rows .pick {display:flex;align-items:center;gap:15px;padding:7px 4px;flex:1}
-.rows .visual {width:48px;height:56px;flex:none;border-radius:6px}
-.rows .kind-pdf {width:44px;margin:0 2px;border-radius:4px}
-.rows .pick:is(:hover,[aria-pressed=true]) .visual {box-shadow:none;transform:none}
-.rows .info {margin:0}
-.rows .filename {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere;font-size:15px;line-height:20px}
-.rows .detail {font-size:13px;margin-top:3px}
-.rows .actions {position:static;flex:none;opacity:1;pointer-events:auto}
-.rows .actions .icon-btn {box-shadow:none;background:transparent;border-color:transparent;color:var(--muted);width:32px;height:32px}
+
+#files.rows {--columns:1;row-gap:2px;margin:0 calc(-1*var(--hang))}
+.rows .entry {display:flex;align-items:center;height:68px;padding:0 var(--hang)}
+.rows .pick {position:static;display:flex;align-items:center;flex:1;gap:13px;height:100%;outline:0}
+.rows .entry:has(.pick:focus-visible) {outline:2px solid var(--accent);outline-offset:-2px}
+.rows .visual {width:44px;height:50px;border-radius:5px}
+.rows .kind-pdf {width:38px;margin:0 3px;border-radius:3px}
+.rows .pick[aria-pressed=true] .visual {box-shadow:none}
+.rows .info {flex:1;margin:0}
+.rows .filename {font-size:14.5px;line-height:20px}
+.rows .detail {margin-top:2px}
+.rows .check {inset:23px 12px auto auto;box-shadow:none}
+.rows .actions {position:static;flex:none;margin-right:36px}
+.rows .actions .icon-btn {border-color:transparent;background:transparent;color:var(--muted)}
 .rows .actions .icon-btn:hover {background:var(--hover);color:var(--text)}
-.rows .check {left:-4px;top:3px;min-width:20px;height:20px;font-size:12px}
-#notice {gap:9px;background:var(--soft);color:var(--text);font-size:12px;padding:7px 10px;margin-bottom:10px;border-radius:9px;justify-content:space-between}
-#notice button {background:var(--bg);height:29px}
-.empty {grid-column:1/-1;text-align:center;display:grid;justify-items:center;gap:7px;padding:16px 0;color:var(--muted);font-size:13px}
-.empty b {color:var(--text);font-size:14px;font-weight:600}
-.empty .btn {margin-top:3px}
-#load-more {margin:14px auto 0;display:flex}
-.tray {min-height:70px;gap:9px;padding:10px var(--pad);border-top:1px solid var(--line);animation:appear .14s var(--ease)}
-#review {min-width:0;margin-right:auto;text-align:left;gap:10px;border-radius:7px;white-space:nowrap}
-#review:hover {color:var(--ink)}
-#review b {font-size:14px;font-weight:620}
-#review small {display:block;line-height:1.2}
-#stack {gap:5px}
-#stack .visual {height:39px;width:39px;border-radius:8px;background:var(--raised)}
+.rows .entry:hover {background:var(--surface)}
+.rows .entry:has([aria-pressed=true]) {background:var(--soft)}
+.rows .current {box-shadow:inset 0 0 0 1px var(--control)}
+.rows .current:not(:has([aria-pressed=true])) {background:var(--hover)}
+.rows .current::before {content:none}
+#load-more {display:flex;margin:14px auto 0}
+.empty {grid-column:1 / -1;display:grid;justify-items:center;gap:6px;padding:52px 0;color:var(--muted);font-size:13px;text-align:center}
+.empty b {color:var(--text);font-size:14.5px;font-weight:600}
+.empty .btn {margin-top:8px}
+
+/* The dock always holds its height. Selecting a file only swaps its content. */
+.dock {height:var(--dock);padding:0 var(--pad);border-top:1px solid var(--line)}
+#idle {flex:1;color:var(--muted);font-size:13px}
+.tray {flex:1;min-width:0;gap:8px}
+#review {min-width:0;gap:10px;border-radius:7px;text-align:left}
+#review > [data-icon] {display:flex;color:var(--muted)}
+#stack {gap:4px}
+#stack .visual {width:36px;height:40px;border-radius:5px}
 #stack [draggable=true] {cursor:grab}
 #stack .drop-target {outline:2px solid var(--accent);outline-offset:1px}
-#attach {height:41px;font-size:14px;min-width:137px;gap:12px;padding:0 16px}
-#attach i {display:inline-flex}
-#prepare {height:38px}
-#clear {padding:0 7px}
-#status:not(:empty) {position:fixed;bottom:12px;margin:auto;left:0;right:0;background:light-dark(#212533,#f2f4ff);color:light-dark(white,#20212b);padding:9px 14px;max-width:95%;width:fit-content;font-size:13px;box-shadow:var(--shadow);border-radius:10px;z-index:3;pointer-events:none;overflow-wrap:anywhere}
-#tray:not([hidden]) + #status:not(:empty) {bottom:75px}
-#status.error:not(:empty) {background:#ac2733;color:white}
-#inactive {padding:25px}
-#panel.busy {cursor:progress}
-.sheet {padding:10px;max-height:calc(100vh - 24px);width:min(378px,calc(100vw - 24px));max-width:none;overflow:auto}
-.sheet[open] {animation:appear .14s var(--ease)}
-.sheet-head {justify-content:space-between;gap:8px;padding:0 0 6px 7px;border-bottom:1px solid var(--line);margin-bottom:6px}
-.sheet-head h2 {font-size:15px;font-weight:600}
-.sheet p {font-size:13px;color:var(--muted);padding:6px 8px 10px;overflow-wrap:anywhere}
-.sheet-option {display:flex;width:100%;align-items:center;text-align:left;gap:11px;padding:10px;border-radius:8px;overflow-wrap:anywhere;font-size:13.5px}
-.sheet-option:hover,.order-row:hover {background:var(--surface)}
-.sheet-option svg {color:var(--muted)}
-.sheet-option.danger {color:var(--danger)}
-.order-row {gap:3px;padding:6px;border-radius:8px}
-.order-title {flex:1;font-size:13px;text-align:left}
-.order-title:hover {color:var(--ink)}
-.sheet .btn.primary {width:100%;margin-top:8px}
-.sheet .cancel {width:100%;margin-top:3px}
-#status:empty {position:absolute;pointer-events:none}
-#panel.drag {box-shadow:inset 0 0 0 3px var(--accent)}
-#panel.drag #scroll {background:var(--soft)}
-@media(max-width:650px) {
-  #clear span,#attach i {display:none}
-  #tabs {gap:15px}
-  #review {gap:6px}
-  #stack .visual {width:32px;height:32px}
-  #attach {min-width:0}
-}
-@media(max-width:560px) {
-  #files {grid-template-columns:repeat(3,minmax(0,1fr))}
-  .header {gap:4px}
-  .header strong {font-size:17px}
-  .header img {width:25px;height:25px}
-  #tabs {gap:12px}
-  #panel {--pad:12px}
-  .filter {width:30px;height:30px;justify-content:center}
-  .filter select {position:absolute;inset:0;opacity:0;width:100%;height:100%}
-  .filter:focus-within {outline:2px solid var(--accent)}
-  .quick-choose .visual {width:60px;height:44px}
-  .quick-row {padding:7px}
-  .quick-choose {gap:9px}
-  #stack,#review [data-icon],.paste-hint {display:none}
-  .tray {gap:5px}
-  .clip-strip:has(.clip:nth-child(4)) .clip {flex-basis:calc((100% - 18px)/3)}
+.tally {min-width:0;line-height:17px}
+.tally > * {display:block}
+.tally b {font-size:13px;font-weight:600}
+#clear {margin-right:auto}
+#attach {height:38px;min-width:112px;padding:0 18px;font-size:14px}
+#status:not(:empty) {position:fixed;bottom:calc(var(--dock) + 10px);left:12px;right:12px;z-index:3;width:fit-content;max-width:calc(100% - 24px);margin:auto;padding:9px 14px;border-radius:9px;background:var(--text);color:var(--bg);box-shadow:var(--shadow);font-size:13px;overflow-wrap:anywhere;pointer-events:none}
+#status.error:not(:empty) {background:#a82430;color:#fff}
+/* Beside a split pane it centres over the results. Over a single pane it hangs
+   from the top of the stage, because the pane's controls sit below. */
+[data-pane=split] #status:not(:empty) {right:calc(var(--pane) + 12px)}
+[data-pane=single] #status:not(:empty) {top:calc(var(--head) + var(--find) + var(--tools) + var(--context) + 46px);bottom:auto}
+[data-pane=single] #context:not([hidden]) ~ #status {--context:36px}
+
+@media(max-width:600px) {
+  #panel {--pad:14px;--columns:3;--gap:10px;--hang:4px}
+  #tabs {gap:16px}
+  .paste-hint,#stack {display:none}
+  .filter {width:32px;padding:0;justify-content:center}
+  .filter::after {display:none}
+  .filter select {position:absolute;inset:0;width:100%;opacity:0}
+  .filter:has(:focus-visible) {outline:2px solid var(--accent)}
 }
 @media(max-width:450px) {
-  #files {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .header strong,.views:before,.quick-actions .btn span,#prepare span {display:none}
-  .header {height:48px;padding-left:10px;padding-right:6px}
-  #destination {border:none;margin-left:1px;padding-left:0;font-size:12px}
-  #browse {min-width:auto;padding:0 6px;font-size:12.5px;gap:6px}
-  #quick {margin-top:9px}
-  .quick-actions .btn {padding:0 6px}
-  .clip-label strong {font-size:14px}
-  .clip .quick-choose .visual {height:72px}
-  .clip,.clip-strip:has(.clip:nth-child(4)) .clip {flex-basis:calc((100% - 9px)/2)}
-  #tabs,.tools {gap:7px}
-  #tabs button {font-size:13px;min-width:17px}
-  .views {gap:0;padding:0}
-  .views .icon-btn,.filter {width:26px}
-  #query {font-size:13px}
-  .rows .entry {padding:0 3px}
-  .rows .pick {gap:9px}
-  .rows .filename {font-size:14px}
-  .tray {gap:4px;min-height:55px;padding:6px 10px}
-  #review b,#attach {font-size:12.5px}
-  #attach {height:35px;padding:0 9px}
-  #clear,#prepare {padding:0 7px;height:33px}
+  #panel {--pad:12px;--head:48px;--columns:2}
+  #scroll {--gutter:8px}
+  .header strong,.search kbd,#browse span,#prepare span,.quick-actions span,#review > [data-icon] {display:none}
+  .header {padding-right:4px;gap:0}
+  #destination {margin-left:4px;padding:0;border:0}
+  #browse,#prepare,.quick-actions .btn {width:34px;padding:0}
+  .tools {gap:2px;padding-right:8px}
+  #tabs {gap:13px}
+  #tabs button {font-size:13px}
+  .tools .icon-btn,.filter {width:28px;height:28px}
+  .quick-row .visual {width:58px;height:44px}
+  .quick-row .quick-choose {gap:10px}
+  .rows .actions .icon-btn:not(:last-child) {display:none}
+  .tray {gap:5px}
+  #attach {min-width:0;padding:0 12px;font-size:13px}
 }
 @media(max-height:540px) {
-  .header {height:48px}
-  .tools {height:40px;margin-top:4px}
-  .search {height:36px}
-  #quick {margin-top:9px}
-  .clip .quick-choose .visual {height:67px}
-  .clip-label {margin-bottom:4px}
-  .clip-label strong {font-size:14px}
-  .tray {min-height:55px;padding:6px var(--pad)}
-  #scroll {padding-top:9px}
+  #panel {--head:48px;--find:38px;--tools:42px;--dock:56px;--clip:80px}
+  #scroll {padding-top:6px}
+  .empty {padding:14px 0}
 }
-@media(max-height:420px) {
-  .header {height:40px}
-  .tools {height:35px;margin-top:2px}
-  .search {height:31px}
-  #quick {margin-top:5px}
-  .quick-row {padding:2px 6px}
-  .quick-choose .visual {height:32px;width:52px}
-  .quick-sub,.clip-label {display:none}
-  .clip .quick-choose .visual {height:40px}
-  .clip-strip:has(.clip:nth-child(2)) .clip {flex-basis:78px}
-  .tray {min-height:43px;padding:4px var(--pad)}
-  #attach,#prepare {height:33px}
-  #scroll {padding-top:7px}
-  #context {padding-top:4px}
-  #stack .visual {height:31px;width:31px}
+@media(max-height:480px) {[data-pane=single] #status:not(:empty) {right:calc(50% + 4px)}}
+@media(max-height:400px) {
+  #panel {--head:42px;--find:34px;--tools:36px;--dock:46px;--clip:56px;--art:84px}
+  .tools .icon-btn,.filter {height:28px}
+  #attach,#prepare,#clear {height:34px}
+  #status:not(:empty) {padding:4px 8px;font-size:12px;line-height:16px}
+  .clip-label,#files-title {min-height:24px;line-height:24px}
+  .quick-row {padding:4px 6px}
+  .quick-row .visual {height:40px}
+  #stack .visual {height:32px}
+  /* A second button would cover the middle of so low a tile. */
+  .clip .actions .icon-btn:not(:last-child) {display:none}
 }
 @media(hover:none) {.actions {opacity:1;pointer-events:auto}}
 @media(forced-colors:active) {
-  .check,[aria-pressed=true] .quick-box {color:HighlightText;background:Highlight}
-  .pick[aria-pressed=true] .visual,.clip .quick-choose[aria-pressed=true] .visual {outline:2px solid Highlight}
-  #tabs button[aria-pressed=true] {text-decoration:underline}
+  #panel,#status:not(:empty) {border:1px solid CanvasText}
+  #panel {border-radius:16px}
+  .search:focus-within,.filter:has(:focus-visible) {outline:2px solid Highlight}
+  .check,[aria-pressed=true] > .quick-box {forced-color-adjust:none;background:Highlight;color:HighlightText}
+  :is(.pick,.clip .quick-choose)[aria-pressed=true] .visual {outline:3px solid Highlight}
+  .current {outline:2px dashed CanvasText;outline-offset:-2px}
+  #tabs button[aria-pressed=true]::after {background:Highlight}
+  .tools .icon-btn[aria-pressed=true] {border-color:Highlight}
+  :is(#scroll,.clip-strip)::-webkit-scrollbar-thumb {background:CanvasText}
 }

@@ -1,0 +1,10 @@
+PASS direct input and cancellation
+PASS Shift bypass
+PASS showPicker and Browse PC
+PASS preview pane, Quick Look, content search, layouts, ordered selection and input/change sequence
+PASS review order, batch rename, original preservation and copy bytes
+PASS virtual scrolling and keyboard navigation over 120 files
+PASS narrow viewport
+PASS repeated pastes and retained image selection in a narrow viewport
+PASS site layout persistence and opt-in ranking default
+exit code 0

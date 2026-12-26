@@ -1,0 +1,30 @@
+{"cycle":0,"closed":{"frames":0,"iframes":0,"workers":0},"page":{"heapKiB":931,"documents":1,"nodes":19,"listeners":8},"picker":{"heapKiB":1447,"documents":2,"nodes":1343,"listeners":246},"browserMiB":367}
+{"cycle":10,"closed":{"frames":0,"iframes":0,"workers":1},"page":{"heapKiB":2053,"documents":1,"nodes":22,"listeners":22},"picker":{"heapKiB":1837,"documents":2,"nodes":1345,"listeners":253},"browserMiB":409}
+{"cycle":20,"closed":{"frames":0,"iframes":0,"workers":0},"page":{"heapKiB":2057,"documents":1,"nodes":22,"listeners":22},"picker":{"heapKiB":1822,"documents":2,"nodes":1341,"listeners":249},"browserMiB":412}
+{"cycle":30,"closed":{"frames":0,"iframes":0,"workers":0},"page":{"heapKiB":2057,"documents":1,"nodes":22,"listeners":22},"picker":{"heapKiB":1825,"documents":2,"nodes":1341,"listeners":250},"browserMiB":421}
+{"cycle":40,"closed":{"frames":0,"iframes":0,"workers":0},"page":{"heapKiB":2060,"documents":1,"nodes":22,"listeners":22},"picker":{"heapKiB":1809,"documents":2,"nodes":1342,"listeners":253},"browserMiB":417}
+{"cycle":50,"closed":{"frames":0,"iframes":0,"workers":0},"page":{"heapKiB":2084,"documents":1,"nodes":22,"listeners":22},"picker":{"heapKiB":1821,"documents":2,"nodes":1342,"listeners":253},"browserMiB":433}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: a closed picker left a frame or worker
++ actual - expected
+
+  {
+    frames: 0,
+    iframes: 0,
++   workers: 1
+-   workers: 0
+  }
+
+    at file://<4.0.0>/bench/leaks.mjs:106:12 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: { frames: 0, iframes: 0, workers: 1 },
+  expected: { frames: 0, iframes: 0, workers: 0 },
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0

@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { setImmediate as settle } from 'node:timers/promises';
 import {comparisonPlan} from '../sleight/core/similar.js';
 import {versionGroups} from '../sleight/core/selection.js';
 import {reviewSimilar} from '../sleight/ui/similar.js';
@@ -99,6 +100,8 @@ test('review opens without reads and selects only after the dialog is removed', 
     selectForReview:r=>{assert.equal(body.children[0].removed,true); chosen.push(r);},
   };
   const done = reviewSimilar(app);
+  // The dialog waits for its stylesheet, which loads on first use.
+  await settle();
   assert.equal(rows[0].reads + rows[1].reads,0);
   body.find(n=>n.className==='similar-file').click();
   await done;
@@ -116,6 +119,8 @@ test('explicit comparison reads only filtered results and closing review makes n
     selectForReview:()=>assert.fail('no selection'),
   };
   const done = reviewSimilar(app);
+  // The dialog waits for its stylesheet, which loads on first use.
+  await settle();
   body.find(n=>n.title==='Check for exact matches').click();
   await t.waitFor(()=>assert.ok(body.find(n=>n.className==='similar-file')));
   assert.equal(rows[0].reads + rows[1].reads,2);

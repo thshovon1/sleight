@@ -34,12 +34,39 @@ test('reordering clamps at edges and edited copies keep their place', () => {
   assert.deepEqual(ids(tray), ['b', 'edited', 'c']);
   assert.equal(tray.has('a'), false);
   assert.equal(tray.bytes, 8);
-  tray.replace('c', make('edited'));
-  assert.deepEqual(ids(tray), ['b', 'edited']);
   tray.remove('b');
   tray.clear();
   assert.equal(tray.size, 0);
   assert.equal(tray.bytes, 0);
+});
+
+test('replacing one chosen entry by another chosen entry keeps both, in order and with their bytes', async () => {
+  const tray = new Selection(true);
+  const [saved, other, live] = ['saved', 'other', 'live'].map(id => make(id));
+  for (const item of [saved, other, live]) tray.toggle(item);
+  tray.replace('saved', live);
+  assert.deepEqual(tray.items, [saved, other, live]);
+  tray.remove('live');
+  tray.replace('saved', live);
+  assert.deepEqual(tray.items, [live, other]);
+  // Refreshing an entry in place swaps the object and nothing else.
+  const fresh = make('other', 'fresh');
+  tray.replace('other', fresh);
+  assert.deepEqual(tray.items, [live, fresh]);
+  assert.equal(tray.items[1], fresh);
+});
+
+test('edited copies replace each original once and never duplicate an entry', () => {
+  const tray = new Selection(true);
+  const rows = ['a', 'b', 'c'].map(id => make(id));
+  for (const row of rows) tray.toggle(row);
+  const [b2, d2] = ['b2', 'd2'].map(id => make(id));
+  tray.applyCopies(new Map([['b', b2], ['d', d2]]));
+  assert.deepEqual(ids(tray), ['a', 'b2', 'c', 'd2']);
+  const single = new Selection(false);
+  single.toggle(rows[0]);
+  single.applyCopies(new Map([['elsewhere', b2]]));
+  assert.deepEqual(ids(single), ['b2']);
 });
 
 test('validates counts before reading and stops on the first I/O error', async () => {

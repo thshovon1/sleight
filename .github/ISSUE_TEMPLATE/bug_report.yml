@@ -37,7 +37,7 @@ body:
     attributes:
       label: Sleight version
       description: Shown on Sleight's card in chrome://extensions.
-      placeholder: 3.0.0
+      placeholder: 4.0.0
     validations:
       required: true
   - type: input

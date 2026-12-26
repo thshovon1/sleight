@@ -1,7 +1,9 @@
 import { versionGroups } from '../core/selection.js';
 import { comparisonPlan } from '../core/similar.js';
 import { formatSize } from '../shared/files.js';
+import { loadStyle } from '../shared/styles.js';
 import { button, element, tool } from './elements.js';
+import { pressOnce, sheetStyle } from './sheets.js';
 
 const dates = new Intl.DateTimeFormat(undefined, {dateStyle: 'medium', timeStyle: 'short'});
 
@@ -46,6 +48,7 @@ function renderGroups(container, groups, type, selected, choose) {
 }
 
 export async function reviewSimilar(app) {
+  await Promise.all([sheetStyle(), loadStyle(new URL('./similar.css', import.meta.url).href)]);
   const items = app.gallery.visibleItems;
   const names = versionGroups(items);
   const plan = comparisonPlan(items);
@@ -54,6 +57,7 @@ export async function reviewSimilar(app) {
   const controller = new AbortController();
   const stop = () => controller.abort();
   const dialog = element('dialog', 'sheet similar');
+  pressOnce(dialog);
   const title = 'Review similar files';
   dialog.setAttribute('aria-label', title);
   const close = tool('x', 'Close review', () => {

@@ -8,7 +8,7 @@ Security fixes go into the latest release. Please update before reporting.
 
 | Version | Supported |
 |---|---|
-| 3.0.x | Yes |
+| 4.0.x | Yes |
 | Earlier versions | No |
 
 ## Reporting a vulnerability

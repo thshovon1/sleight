@@ -1,6 +1,6 @@
 {
   "name": "sleight",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "private": true,
   "description": "Your recent downloads, clipboard and pinned files, right where the upload button is.",
   "license": "MIT",
@@ -17,6 +17,7 @@
   "scripts": {
     "test": "node --test \"tests/*.test.mjs\"",
     "smoke": "node tests/browser.smoke.mjs sleight",
+    "browser": "node tests/browser.regression.mjs && node tests/browser.sources.mjs",
     "package": "python3 tools/package.py",
     "notes": "node tools/changelog.mjs"
   },

@@ -1,4 +1,5 @@
 import { canEdit, fileType, formatSize } from '../shared/files.js';
+import { loadStyle } from '../shared/styles.js';
 import { bindCanvas, withCrop } from './studio-canvas.js';
 import { clamp, constrain, initialScene, resize, rotate } from './studio-model.js';
 import { createUI } from './studio-ui.js';
@@ -95,6 +96,7 @@ function explain(ui, file, choice) {
 // Only the latest successful export can be saved or passed back to the chooser.
 export async function editImage(file, { accept = '', targetKB = 0 } = {}) {
   if (!canEdit(file)) throw new Error('Choose a supported still image to edit.');
+  await loadStyle(new URL('./studio.css', import.meta.url).href);
   const ui = createUI(file, accept, targetKB);
   const worker = new Worker(new URL('./studio-worker.js', import.meta.url), { type: 'module' });
   const { dialog, status, use, save, quality, target } = ui;

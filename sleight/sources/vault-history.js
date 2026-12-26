@@ -1,11 +1,10 @@
 import {fileType} from '../shared/files.js';
-import {setPrefs} from '../shared/prefs.js';
+import {HISTORY_INDEX, setPrefs} from '../shared/prefs.js';
 import {exclusive, requireRegularWindow} from './vault-db.js';
 
 // Keep clip bytes out of IndexedDB. Session storage is cleared by Chrome on restart.
 // The small budget leaves space for the active screen capture and chooser sessions.
 export const HISTORY_BYTES = 2 * 1024 * 1024;
-export const HISTORY_INDEX = 'sleightClipIndex';
 const LIFETIME = 30 * 60 * 1000;
 const LIMIT = 8;
 const RASTER = /^image\/(png|apng|jpeg|bmp|webp|gif|avif|x-icon)$/;
@@ -155,7 +154,8 @@ export async function rememberImages(items) {
           continue;
         }
         additions.push({
-          source: 'history', automatic: true, clipKey: item.clipKey, originalId: item.id,
+          source: 'history', automatic: true, clipKey: item.clipKey,
+          originalId: item.identity || item.id,
           name: file.name, type: item.type, size: file.size, modified: file.lastModified,
           bytes: new Uint8Array(await file.arrayBuffer()),
         });

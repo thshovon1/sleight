@@ -126,7 +126,9 @@ test('recent folder order uses opaque IDs, excluding names, clipboard, local imp
   assert.deepEqual(rank(workspace, 'folder', [first,sibling,second]), [second,first,sibling]);
   assert.equal(await recordUsage(host, ['file:///C:/private-name.png', first.id, 'clipboard:123']), false);
   assert.equal(await recordUsage(host + '/path', [download(2).id]), false);
-  assert.doesNotMatch(JSON.stringify(storage), /\.png|private|777|clipboard|untitled|path/);
+  // The random folder IDs belong there and can contain any digits.
+  const saved = JSON.stringify(storage).replaceAll(a, '').replaceAll(b, '');
+  assert.doesNotMatch(saved, /\.png|private|777|clipboard|untitled|path/);
 });
 
 test('removing one pin or clearing all pins removes stale IDs while keeping other preferences', async t => {

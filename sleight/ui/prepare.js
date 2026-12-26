@@ -1,8 +1,10 @@
 import { canEdit, formatSize } from '../shared/files.js';
 import { icon } from '../shared/icons.js';
+import { loadStyle } from '../shared/styles.js';
 import { runBatch } from '../media/prepare-batch.js';
 import { formats, imageOptions, initialOptions, planBatch, presetKey } from '../media/prepare-model.js';
 import { button, element, tool } from './elements.js';
+import { pressOnce, sheetStyle } from './sheets.js';
 
 const label = (text, control) => element('label', 'prep-label', text, control);
 const note = text => element('p', 'prep-note', text);
@@ -119,11 +121,13 @@ function comparison() {
 
 export async function prepareFiles(items, {field}) {
   if (!items.length) return null;
+  await Promise.all([sheetStyle(), loadStyle(new URL('./prepare.css', import.meta.url).href)]);
   const key = items.some(canEdit) && formats(field.accept).length ? presetKey(field) : null;
   const preset = key ? await chrome.storage.local.get(key).then(result => result[key]).catch(() => null) : null;
   const form = controls(items, field, preset, key);
   const review = comparison();
   const dialog = element('dialog', 'prepare');
+  pressOnce(dialog);
   dialog.setAttribute('aria-label', 'Prepare files');
   const close = () => dialog.close();
   const heading = element('h2', '', 'Prepare files');

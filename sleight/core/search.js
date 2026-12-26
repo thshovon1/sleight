@@ -94,6 +94,9 @@ function rank(term, {name, metadata, content}) {
   return Math.max(1, 20 - gaps);
 }
 
+const unchanged = (item, old) => !item.locked &&
+  ['name', 'type', 'size', 'time', 'revision'].every(key => item[key] === old[key]);
+
 // One index per chooser. Index rows hold strings and numbers, never file handles.
 export class SearchIndex {
   #rows = new WeakMap();
@@ -106,21 +109,24 @@ export class SearchIndex {
   }
 
   // Keep indexed text across a tab switch only for unchanged source entries.
+  // Two reads of a clipboard image differ in name and time. A verified equal
+  // identity still proves equal bytes, so the text moves to the new entry.
   refresh(previous, current) {
     if (!this.#scanned.size) return;
-    const prior = new Map(previous.map(item => [item.id, item]));
-    for (const item of current) {
-      const old = prior.get(item.id);
-      const row = old && this.#rows.get(old);
-      if (row?.content && !item.locked && item.name === old.name && item.type === old.type &&
-          item.size === old.size && item.time === old.time && item.revision === old.revision) {
+    const kept = new Set(current);
+    const next = new Map(current.map(item => [item.identity ?? item.id, item]));
+    for (const old of previous) {
+      const row = this.#rows.get(old);
+      if (!row?.content || kept.has(old)) continue;
+      const item = next.get(old.identity ?? old.id);
+      if (item && !item.identity && unchanged(item, old)) {
         this.#rows.set(item, row);
-        prior.delete(item.id);
+        continue;
       }
-    }
-    for (const item of prior.values()) {
-      const row = this.#rows.get(item);
-      if (row && this.#scanned.delete(row)) row.content = '';
+      const text = row.content;
+      row.content = '';
+      this.#scanned.delete(row);
+      if (item?.identity && item.type === old.type && !this.row(item).content) this.store(item, text);
     }
   }
 

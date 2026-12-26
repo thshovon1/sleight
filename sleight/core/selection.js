@@ -28,9 +28,9 @@ export class Selection {
     return true;
   }
 
+  // Two chosen entries stay two, even when their contents turn out equal.
   replace(id, item) {
-    if (!this.has(id)) return;
-    if (id !== item.id) this.remove(item.id);
+    if (!this.has(id) || id !== item.id && this.has(item.id)) return;
     const rows = [...this.#selected];
     const index = rows.findIndex(([key]) => key === id);
     rows[index] = [item.id, item];

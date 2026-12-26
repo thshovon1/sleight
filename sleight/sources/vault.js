@@ -4,12 +4,13 @@ import {folderFiles} from './vault-folders.js';
 import {history, HISTORY_BYTES} from './vault-history.js';
 
 export {addFolder, listFolders, reconnectFolder, removeFolder} from './vault-folders.js';
-export {HISTORY_INDEX, rememberImages, setAutoClips} from './vault-history.js';
+export {rememberImages, setAutoClips} from './vault-history.js';
 
 const MIB = 1024 * 1024;
 const PIN_BYTES = 32 * MIB;
 const PIN_BUDGET = 128 * MIB;
 const MAX_PINS = 32;
+const IDENTITY_WAIT = 3000;
 
 function toPin({blob, ...entry}) {
   return {
@@ -56,6 +57,16 @@ async function savePin({bytes, ...metadata}) {
   });
 }
 
+// Saving the same clipboard image again must find its earlier copy, so give a
+// verification in progress a moment. The save itself never depends on it.
+async function identified(item) {
+  if (!item.pending) return;
+  let timer;
+  const expiry = new Promise(resolve => { timer = setTimeout(resolve, IDENTITY_WAIT); });
+  await Promise.race([item.settled, expiry]);
+  clearTimeout(timer);
+}
+
 export async function saveItem(item, source) {
   requireRegularWindow();
   if (item.incognito) throw new Error('Files from private windows cannot be saved.');
@@ -69,9 +80,10 @@ export async function saveItem(item, source) {
 
   const file = await item.load();
   if (file.size > limit) throw limitError();
+  await identified(item);
   // Copy the actual bytes so a moved or overwritten original cannot change the snapshot.
   const snapshot = {
-    source, originalId: item.originalId || item.id, time: Date.now(),
+    source, originalId: item.originalId || item.identity || item.id, time: Date.now(),
     name: file.name, type: fileType(file.name, file.type), size: file.size,
     modified: file.lastModified, bytes: new Uint8Array(await file.arrayBuffer()),
   };

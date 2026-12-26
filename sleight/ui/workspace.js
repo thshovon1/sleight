@@ -1,6 +1,7 @@
 import {icon} from '../shared/icons.js';
+import { loadStyle } from '../shared/styles.js';
 import {button, element, tool} from './elements.js';
-import {confirmAction} from './sheets.js';
+import {confirmAction, pressOnce} from './sheets.js';
 
 function siteControls(workspace, run) {
   const layout = element('select');
@@ -31,6 +32,7 @@ function siteControls(workspace, run) {
 }
 
 async function showWorkspace(app, item) {
+  await loadStyle(new URL('./workspace.css', import.meta.url).href);
   const workspace = app.workspace;
   if (!workspace) throw new Error('Open the picker again to manage collections.');
   await workspace.ready;
@@ -38,6 +40,7 @@ async function showWorkspace(app, item) {
 
   const title = item ? 'Add to collections' : 'Workspace';
   const dialog = element('dialog', 'workspace');
+  pressOnce(dialog);
   dialog.setAttribute('aria-label', title);
   const content = element('div', 'ws-body');
   const status = element('p', 'ws-status');

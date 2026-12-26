@@ -1,11 +1,13 @@
 import { accepts, canEdit, category, imageOutput } from '../shared/files.js';
 import { SearchIndex } from './search.js';
-import { mergeClips } from './clips.js';
+import { boundClips, mayMatch, mergeClips, reconcile } from './clip-merge.js';
 import { versionHints } from './selection.js';
 import { downloads, fromFiles, readCapture, readClipboard } from '../sources/inputs.js';
-import { listSaved } from '../sources/vault.js';
 
 const saved = ['pinned', 'folder', 'history'];
+// Pins, folders and history are not needed until one of them is opened.
+const listSaved = async source => (await import('../sources/vault.js')).listSaved(source);
+const sameRows = (a, b) => a.length === b.length && a.every((item, i) => item === b[i]);
 
 export class Catalog extends EventTarget {
   #revisions = new Map();
@@ -13,10 +15,17 @@ export class Catalog extends EventTarget {
   #errors = new Map();
   #loading = new Set();
   #initialClipboard = true;
+  #latestBatch = 0;
+  #survivors = new WeakMap();
+  #remembered = [];
+  #shownClips = '';
   #search = new SearchIndex();
   #prepared = new Map();
   #scan;
   rankItems;
+  // The chooser says which rows are selected, focused or being inspected.
+  isProtected = () => false;
+  isChosen = () => false;
 
   constructor(field) {
     super();
@@ -39,69 +48,148 @@ export class Catalog extends EventTarget {
     return version;
   }
 
-  set(source, items) {
-    this.#next(source);
-    if (source === 'clipboard') this.#initialClipboard = false;
-    this.#errors.delete(source);
-    this.#search.refresh(this.get(source), items);
+  #changed() {
     this.#prepared.clear();
-    this.#items.set(source, items);
-    this.#loading.delete(source);
+    this.#remembered = this.#rememberedRows();
+    this.#shownClips = this.#describeClips();
     this.dispatchEvent(new Event('change'));
   }
 
+  set(source, items) {
+    this.#next(source);
+    if (source === 'clipboard') {
+      this.#initialClipboard = false;
+      this.#latestBatch = items.length;
+    }
+    this.#errors.delete(source);
+    this.#search.refresh(this.get(source), items);
+    this.#items.set(source, items);
+    this.#loading.delete(source);
+    this.#changed();
+  }
+
   // Ignore stale reads after paste, refresh, source changes or permission revocation.
-  async refresh(source) {
+  async refresh(source, {verify} = {}) {
     const read = {
       download: downloads,
-      clipboard: () => readClipboard(item => this.allowed(item)),
+      clipboard: readClipboard,
       capture: async () => [await readCapture()].filter(Boolean),
     }[source] || (() => listSaved(source));
     const revision = this.#next(source);
     this.#loading.add(source);
     // Background refreshes have no spinner in Recent. Keep existing tiles
     // and thumbnail work intact until their contents actually change.
-    if (source !== 'clipboard' && source !== 'history') this.dispatchEvent(new Event('change'));
+    if (source !== 'clipboard' && source !== 'history') this.#changed();
+    const stale = () => this.#revisions.get(source) !== revision;
     try {
       const items = await read();
-      if (this.#revisions.get(source) !== revision) return;
-      if (source === 'clipboard') return this.insertClips(items);
+      if (stale()) return;
+      if (source === 'clipboard') {
+        if (verify && this.mayRepeat(items)) await this.#settle(items, verify);
+        return stale() ? undefined : this.insertClips(items);
+      }
       this.set(source, items);
       return items;
     } catch (error) {
-      if (this.#revisions.get(source) !== revision) return;
+      if (stale()) return;
       this.#loading.delete(source);
       if (source === 'clipboard') this.#initialClipboard = false;
       else {
         this.#search.refresh(this.get(source), []);
         this.#items.delete(source);
       }
-      this.#prepared.clear();
       const hint = source === 'clipboard' ? 'Press Ctrl+V to paste a file.' : 'Try refreshing this source.';
       this.#errors.set(source, error?.message || hint);
-      this.dispatchEvent(new Event('change'));
+      this.#changed();
     }
   }
 
+  #repeats(items) {
+    const images = items.filter(item => item.type.startsWith('image/'));
+    return this.get('clipboard').filter(live => images.some(item => mayMatch(live, item)));
+  }
+
+  mayRepeat(items) { return this.#repeats(items).length > 0; }
+
+  // An unchanged clipboard must not add a tile only to take it away again.
+  // Wait for both sides of a possible repeat. If a digest is unavailable, the
+  // item still appears, on a tile of its own.
+  #settle(items, verify) {
+    const live = this.#repeats(items).filter(item => item.pending);
+    return Promise.allSettled([verify(items), ...live.map(item => item.settled)]);
+  }
+
+  // Shows a batch at once and returns the members that were not here before.
   insertClips(batch) {
     const previous = this.get('clipboard');
-    const ids = new Set(previous.map(item => item.id));
-    const newItems = batch.filter(item => !ids.has(item.id));
     const merged = mergeClips(batch, previous);
-    if (!this.#initialClipboard && !this.error('clipboard') && merged.length === previous.length &&
-        merged.every((item, i) => item === previous[i])) {
+    if (!this.#initialClipboard && !this.error('clipboard') && sameRows(merged, previous)) {
       this.#next('clipboard');
       this.#loading.delete('clipboard');
     } else this.set('clipboard', merged);
-    return newItems;
+    this.#latestBatch = batch.length;
+    return merged.slice(0, batch.length).filter(item => !previous.includes(item));
   }
 
-  // The History menu still acts on the saved copy, but its selection belongs
-  // to the original when that exact image is also present in the live strip.
-  choice(item) {
+  // Call once a batch is verified, with every selected item. Repeats collapse
+  // into the one in use, or else the newest. `replace(item, live)` moves the
+  // choice of a saved copy to its live original before anything is repainted.
+  // A read in progress stays valid and merges with the result.
+  reconcileClips(isProtected = this.isProtected, selected = [], replace = () => {}) {
+    this.isProtected = isProtected;
+    const previous = this.get('clipboard');
+    const {items, dropped} = reconcile(previous, isProtected, selected);
+    for (const [item, survivor] of dropped) this.#survivors.set(item, survivor);
+    for (const [, survivor] of dropped) this.#survivors.delete(survivor);
+    const next = boundClips(items, this.#latestBatch);
+    if (!sameRows(next, previous)) {
+      this.#search.refresh(previous, next);
+      this.#items.set('clipboard', next);
+    }
+    for (const item of selected) {
+      const live = this.#original(item);
+      if (live !== item) replace(item, live);
+    }
+    this.#prepared.clear();
+    this.#remembered = this.#rememberedRows();
+    if (this.#shownClips !== this.#describeClips()) this.#changed();
+    return dropped;
+  }
+
+  // Identity settles inside existing objects. Compare what the strip and the
+  // History tab show, to repaint only for a difference the user can see.
+  #describeClips() {
+    const linked = this.get('history').map(row => this.#original(row));
+    const rows = [this.get('clipboard'), this.#remembered, linked];
+    return JSON.stringify(rows.map(list => list.map(item => item.id)));
+  }
+
+  // A saved image steps aside for its live original, and while a live image
+  // that may be the original is pending. One in use never disappears.
+  #rememberedRows() {
+    const pending = this.get('clipboard').filter(item => item.pending);
+    return this.get('history').filter(row => row.automatic && (this.isProtected(row) ||
+      this.#original(row) === row && !pending.some(live => mayMatch(live, row))));
+  }
+
+  // Follow a collapsed repeat to the tile that stands for it. The History menu
+  // still acts on the saved copy, but its selection belongs to the original
+  // when that exact image is also present in the live strip.
+  #original(item) {
+    while (this.#survivors.has(item)) item = this.#survivors.get(item);
     if (item.source !== 'history' || !item.clipKey) return item;
     return this.get('clipboard').find(live =>
-      live.id === item.originalId && live.clipKey === item.clipKey) || item;
+      live.identity === item.originalId && live.clipKey === item.clipKey) || item;
+  }
+
+  // The entry that selecting this tile adds or removes. A saved copy chosen
+  // together with its original keeps its own place, so each can be undone.
+  choice(item) { return this.isChosen(item) ? item : this.#original(item); }
+
+  // Sources return new objects for unchanged files. This is the live one, or
+  // undefined once the file has left its source.
+  current(item) {
+    return this.get(item.source === 'edit' ? 'local' : item.source).find(row => row.id === item.id);
   }
 
   add(files, source, captures = []) {
@@ -119,8 +207,7 @@ export class Catalog extends EventTarget {
     let rows = this.get(source);
     let quick = [];
     if (source === 'recent') {
-      const remembered = waiting ? [] : this.get('history').filter(row =>
-        row.automatic && this.choice(row) === row);
+      const remembered = waiting ? [] : this.#remembered;
       const clips = [...this.get('capture'), ...this.get('clipboard'), ...remembered];
       const allowed = clips.filter(item => this.allowed(item));
       quick = allowed.filter(item => category(item) === 'image').slice(0, 9);
@@ -169,7 +256,7 @@ export class Catalog extends EventTarget {
       const items = this.itemsForSource(source, query, kind);
       const {scanContents} = await import('../media/content-index.js');
       lifetime.throwIfAborted();
-      const current = item => this.get(item.source === 'edit' ? 'local' : item.source).includes(item);
+      const current = item => this.current(item) === item;
       const results = [];
       const summary = await scanContents(items, {
         signal: lifetime, onProgress, current, recognizeImages,
@@ -187,8 +274,7 @@ export class Catalog extends EventTarget {
   clearIndex() {
     this.#scan?.abort();
     this.#search.clear();
-    this.#prepared.clear();
-    this.dispatchEvent(new Event('change'));
+    this.#changed();
   }
 
   isAvailable(source, prefs, isPrivate) {

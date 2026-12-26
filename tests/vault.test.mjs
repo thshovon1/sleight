@@ -2,9 +2,10 @@ import test, {beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {
   saveItem, removeSaved, listSaved, clearSaved,
-  HISTORY_INDEX, rememberImages, setAutoClips,
+  rememberImages, setAutoClips,
   addFolder, listFolders, reconnectFolder, removeFolder,
 } from '../sleight/sources/vault.js';
+import { HISTORY_INDEX } from '../sleight/shared/prefs.js';
 
 const MiB = 1024 ** 2;
 let session, prefs;
@@ -287,4 +288,54 @@ test('folder picker cancellation is a no-op and embedded pages cannot request ac
   window.top = {};
   await assert.rejects(addFolder(), /Settings/);
   await assert.rejects(reconnectFolder('old'), /Settings/);
+});
+
+test('saving a clipboard image waits for its identity, then updates the earlier pin', async () => {
+  const pending = id => ({...image(id), pending:true, clipKey:undefined});
+  const settle = item => {
+    item.clipKey = 'digest';
+    item.identity = 'clipboard:digest:image.png:0';
+    item.pending = false;
+  };
+  const first = pending('clipboard:first');
+  settle(first);
+  const pin = await saveItem(first, 'pinned');
+  const second = pending('clipboard:second');
+  const hold = Promise.withResolvers();
+  second.settled = hold.promise;
+  const saving = saveItem(second, 'pinned');
+  await new Promise(setImmediate);
+  assert.equal((await listSaved('pinned'))[0].revision, pin.revision);
+  settle(second);
+  hold.resolve();
+  assert.equal((await saving).id, pin.id);
+  const [row, ...others] = await listSaved('pinned');
+  assert.deepEqual(others, []);
+  assert.notEqual(row.revision, pin.revision);
+  assert.equal(row.originalId, 'clipboard:digest:image.png:0');
+  assert.equal('identity' in row, false);
+});
+
+test('a verification that never ends cannot block a save', async t => {
+  t.mock.timers.enable({apis:['setTimeout']});
+  const stuck = {...image('clipboard:stuck'), pending:true, clipKey:undefined, settled:new Promise(() => {})};
+  const saving = saveItem(stuck, 'pinned');
+  await new Promise(setImmediate);
+  t.mock.timers.tick(3000);
+  assert.equal((await saving).originalId, 'clipboard:stuck');
+});
+
+test('rows saved by 3.0 and images identified by 4.0 share one copy', async () => {
+  prefs.autoClips = true;
+  const released = image('clipboard:digest:image.png:0');
+  await saveItem(released, 'pinned');
+  await saveItem(released, 'history');
+  const current = {...released, id:'clipboard:0f3c', identity:released.id};
+  await saveItem(current, 'pinned');
+  await saveItem({...current, clipKey:undefined}, 'history');
+  await rememberImages([{...image('new'), id:'clipboard:77aa', identity:'clipboard:new:image.png:0'}]);
+  assert.deepEqual((await listSaved('pinned')).map(row => row.originalId), [released.id]);
+  assert.deepEqual((await listSaved('history')).map(row => row.originalId), ['clipboard:new:image.png:0', released.id]);
+  const [saved] = await listSaved('history');
+  assert.equal((await saveItem(saved, 'pinned')).originalId, 'clipboard:new:image.png:0');
 });

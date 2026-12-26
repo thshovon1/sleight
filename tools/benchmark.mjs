@@ -1,6 +1,9 @@
 // Usage: node tools/benchmark.mjs [unpacked-extension-directory]
 // Count element allocations and identity reuse, not elapsed time. A zero-height
-// mock viewport uses the same 40-card fallback in both 2.1 and 3.0.
+// mock viewport uses the same 40-card fallback in 3.0 and 4.0, so one script
+// measures both. A paste creates 27 elements in 4.0 and 23 in 3.0: the clipboard
+// row gained a preview button, which is a button and an icon of three elements.
+// The retained cards and the zero for searches must not differ.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
@@ -17,13 +20,21 @@ class Element extends EventTarget {
   children = [];
   dataset = {};
   attrs = {};
+  style = {};
   classList = Object.assign(new Set(), {
     toggle(name, on) { if (on) this.add(name); else this.delete(name); },
     remove(name) { this.delete(name); },
   });
   setAttribute(key, value) { this.attrs[key] = String(value); }
   getAttribute(key) { return this.attrs[key]; }
-  append(...children) { this.children.push(...children.filter(child => child instanceof Element)); }
+  removeAttribute(key) { delete this.attrs[key]; }
+  append(...children) {
+    for (const child of children) {
+      if (!(child instanceof Element)) continue;
+      child.parentElement = this;
+      this.children.push(child);
+    }
+  }
   replaceChildren(...children) { this.children = []; this.append(...children); }
 }
 
@@ -33,10 +44,12 @@ const samples = Array.from({ length: 400 }, (_, i) => ({
 }));
 
 function run(scenario) {
-  const ids = 'files scroll quick grid list tabs load-more notice query kind review stack tray count total attach';
+  const ids = 'files scroll quick grid list tabs load-more notice query kind review stack tray count total attach ' +
+    'idle fresh files-title';
   const nodes = Object.fromEntries(ids.split(' ').map(id => [id, new Element()]));
   const label = new Element();
-  nodes.attach.querySelector = selector => selector === 'span' ? label : null;
+  nodes.attach.querySelector = nodes.fresh.querySelector = selector => selector === 'span' ? label : null;
+  nodes.fresh.hidden = true;
   nodes.kind.parentElement = new Element();
   nodes.kind.value = 'all';
   nodes.query.value = '';
@@ -46,6 +59,7 @@ function run(scenario) {
   globalThis.document = { getElementById: id => nodes[id], createElement: create, createElementNS: create };
   globalThis.chrome = { extension: { inIncognitoContext: false } };
   globalThis.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
+  globalThis.cancelAnimationFrame = () => {};
 
   const catalog = new Catalog({ accept: '', multiple: true });
   catalog.set('download', samples);

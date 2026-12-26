@@ -69,10 +69,10 @@ test('Quick Look starts at the requested file, reads on demand and keeps its nav
     return new File([id], id);
   }));
   const done = quickLook(items, {...items[1]});
+  await settle();
   const [dialog] = body.children;
   const [header, stage] = dialog.children;
   const [prev, count, next] = header.children[2].children;
-  await settle();
   assert.equal(count.textContent, '2 / 3');
   assert.equal(stage.children[0].textContent, 'b.txt');
   assert.deepEqual(loads.map(file => file.id), ['b.txt']);
@@ -94,7 +94,7 @@ test('Quick Look starts at the requested file, reads on demand and keeps its nav
   assert.equal(stage.children[0].textContent, 'a.txt');
   assert.equal(body.children.length, 1);
   dialog.close();
-  await done;
+  assert.equal((await done).id, 'a.txt', 'the caller learns which file was on screen last');
   assert.equal(body.children.length, 0);
   assert.ok(loads.every(file => file.signal.aborted));
 });
@@ -105,6 +105,7 @@ test('late loads cannot replace the next preview or reopen a closed preview', as
   const late = Promise.withResolvers();
   const items = [entry('slow.txt', () => slow.promise), entry('safe.txt'), entry('late.txt', () => late.promise)];
   const done = quickLook(items, items[0]);
+  await settle();
   const [dialog] = body.children;
   const stage = dialog.children[1];
   dialog.key('ArrowRight');
@@ -118,7 +119,7 @@ test('late loads cannot replace the next preview or reopen a closed preview', as
   late.reject(new Error('Stale download'));
   await settle();
   assert.equal(body.children.length, 0);
-  assert.equal(stage.children[0].textContent, 'Loading preview…');
+  assert.deepEqual(stage.children, [], 'a closed preview is empty and stays empty');
 });
 
 test('locked, unsupported and oversized files stay unread and a failed read leaves arrows working', async t => {
@@ -132,6 +133,7 @@ test('locked, unsupported and oversized files stay unread and a failed read leav
     entry('ok.txt'),
   ];
   const done = quickLook(items, items[0]);
+  await settle();
   const [dialog] = body.children;
   const message = () => dialog.children[1].children[0].textContent;
   assert.match(message(), /access is off/);
@@ -142,7 +144,8 @@ test('locked, unsupported and oversized files stay unread and a failed read leav
   assert.equal(load.mock.callCount(), 0);
   dialog.key('ArrowRight');
   await settle();
-  assert.equal(message(), 'This file could not be previewed.');
+  assert.match(message(), /could not be read/);
+  assert.doesNotMatch(message(), /sensitive/);
   dialog.key('ArrowRight');
   await settle();
   assert.equal(message(), 'ok.txt');
@@ -155,9 +158,9 @@ test('image zoom persists across files and all observers, media and blob URLs ar
   const revoke = t.mock.method(URL, 'revokeObjectURL');
   const items = [entry('one.png'), entry('two.jpg'), entry('three.mp4'), entry('four.txt')];
   const done = quickLook(items, items[0]);
+  await settle();
   const [dialog] = body.children;
   const [, stage, tools] = dialog.children;
-  await settle();
   assert.equal(stage.children[0].style.width, '400px');
   assert.equal(observers.size, 1);
   dialog.key('+', {shiftKey:true});
@@ -207,12 +210,13 @@ function twoPages() {
   return new File([pdf], 'pages.pdf', {type:'application/pdf'});
 }
 
-test('Page Down changes the active PDF page and Right leaves the document, releasing the canvas', async t => {
-  const {body} = fixture(t);
+const resized = [];
+// Real canvases, so page content can be checked. Returns null without them.
+async function drawable(t) {
   const {createRequire} = await import('node:module');
   let native;
   try { native = createRequire(import.meta.url)('@napi-rs/canvas'); }
-  catch { return t.skip('Optional @napi-rs/canvas unavailable'); }
+  catch { return null; }
   const {DOMMatrix, Path2D, ImageData, createCanvas} = native;
   Object.assign(globalThis, {DOMMatrix, Path2D, ImageData});
   t.after(() => { delete globalThis.DOMMatrix; delete globalThis.Path2D; delete globalThis.ImageData; });
@@ -224,10 +228,22 @@ test('Page Down changes the active PDF page and Right leaves the document, relea
     canvas.style = {};
     canvas.addEventListener = node.addEventListener.bind(node);
     canvas.setAttribute = node.setAttribute.bind(node);
+    // This library reports a default size for an emptied canvas.
+    const {get, set} = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(canvas), 'height') ?? {};
+    if (set) Object.defineProperty(canvas, 'height', {get, set(value) { resized.push([canvas, value]); set.call(canvas, value); }});
     return canvas;
   };
+  return import('../sleight/vendor/pdf.mjs');
+}
+
+test('Page Down changes the active PDF page and Right leaves the document, releasing the canvas', async t => {
+  const {body} = fixture(t);
+  const pdf = await drawable(t);
+  if (!pdf) return t.skip('Optional @napi-rs/canvas unavailable');
+  const stopped = t.mock.method(pdf.PDFWorker.prototype, 'destroy');
   const items = [entry('pages.pdf', async () => twoPages()), entry('after.txt')];
   const done = quickLook(items, items[0]);
+  await settle();
   const [dialog] = body.children;
   const [, stage, tools] = dialog.children;
   await t.waitFor(() => assert.equal(tools.children[2]?.disabled, false), {timeout:10000});
@@ -242,6 +258,36 @@ test('Page Down changes the active PDF page and Right leaves the document, relea
   await settle();
   assert.equal(stage.children[0].textContent, 'after.txt');
   assert.equal(tools.children.length, 0);
+  assert.deepEqual(resized.at(-1), [canvas, 0], 'the page bitmap is released');
+  await t.waitFor(() => assert.equal(stopped.mock.callCount(), 1, 'the PDF worker ends with its document'));
+  dialog.close();
+  await done;
+});
+
+test('a damaged page is named and leaves the rest of the document in reach', async t => {
+  const {body} = fixture(t);
+  const pdf = await drawable(t);
+  if (!pdf) return t.skip('Optional @napi-rs/canvas unavailable');
+  const done = quickLook([entry('pages.pdf', async () => twoPages())]);
+  await settle();
+  const [dialog] = body.children;
+  const [, stage, tools] = dialog.children;
+  await t.waitFor(() => assert.equal(tools.children[2]?.disabled, false), {timeout:10000});
+  const [canvas] = stage.children;
+  const [previous, counter, next] = tools.children;
+  const sample = pdf.getDocument({data: await twoPages().arrayBuffer(), verbosity: 0});
+  const prototype = Object.getPrototypeOf(await sample.promise);
+  t.after(() => sample.destroy());
+  const read = t.mock.method(prototype, 'getPage', async () => { throw new Error('damaged'); });
+  dialog.key('PageDown');
+  await t.waitFor(() => assert.equal(counter.textContent, 'Page 2 is unreadable'));
+  assert.equal(stage.children[0], canvas);
+  assert.equal(previous.disabled, false);
+  assert.equal(next.disabled, true);
+  read.mock.restore();
+  dialog.key('PageUp');
+  await t.waitFor(() => assert.equal(counter.textContent, 'Page 1 / 2'));
+  assert.deepEqual([...canvas.getContext('2d').getImageData(10, 10, 1, 1).data], [255, 0, 0, 255]);
   dialog.close();
   await done;
 });

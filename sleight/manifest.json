@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Sleight",
   "description": "Choose photos and documents, search file contents, preview and prepare attachments locally. No account required.",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "minimum_chrome_version": "123",
   "icons": {
     "16": "icons/sleight-16.png",

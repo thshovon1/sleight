@@ -1,3 +1,5 @@
+import { pickerHeight, pickerWidth } from './layout.js';
+
 // The public iframe must prove it belongs to a live field before reading any data.
 export async function claim(event, token, parentWindow) {
   const { data, source, origin, ports } = event;
@@ -10,20 +12,20 @@ export async function claim(event, token, parentWindow) {
     ports[0].close();
     return null;
   }
-  return new Session(ports[0], response.field, data.viewportHeight);
+  return new Session(ports[0], response.field, data.viewportHeight, data.viewportWidth);
 }
 
 export class Session extends EventTarget {
   #pending = new Map();
   #expanded = false;
-  #preferred = 556;
-  #sentHeight = 0;
+  #pane = false;
+  #sent = '';
 
-  constructor(port, field, height) {
+  constructor(port, field, height, width) {
     super();
     this.port = port;
     this.field = Object.freeze(field);
-    this.viewport = height;
+    this.viewport = { height, width };
     port.onmessage = ({ data }) => this.receive(data);
   }
 
@@ -33,8 +35,8 @@ export class Session extends EventTarget {
 
   receive(message) {
     if (message?.type === 'viewport') {
-      this.viewport = message.height;
-      this.resize(this.#expanded);
+      this.viewport = { height: message.height, width: message.width };
+      this.#size();
     } else if (message?.type === 'revealed') {
       this.dispatchEvent(new Event('revealed'));
     } else {
@@ -42,19 +44,27 @@ export class Session extends EventTarget {
     }
   }
 
-  fit(height) {
-    if (this.#preferred === height) return;
-    this.#preferred = height;
-    if (!this.#expanded) this.resize();
-  }
-
+  // Dialogs with their own workspace use the taller panel while they are open.
   resize(expanded = false) {
     this.#expanded = expanded;
-    const available = Math.max(270, (Number(this.viewport) || 800) - 16);
-    const height = Math.min(expanded ? 695 : this.#preferred, available);
-    if (height === this.#sentHeight) return;
-    this.#sentHeight = height;
-    this.send('size', { height });
+    this.#size();
+  }
+
+  // The bridge owns the width. Returns true when the frame is about to change,
+  // so its own resize event follows. A narrow page keeps the frame as it is.
+  pane(on) {
+    this.#pane = on === true;
+    const { width } = this.viewport;
+    return this.#size() && pickerWidth(width, true) !== pickerWidth(width);
+  }
+
+  #size() {
+    const height = pickerHeight(this.viewport.height, this.#expanded);
+    const next = height + ':' + this.#pane;
+    if (next === this.#sent) return false;
+    this.#sent = next;
+    this.send('size', { height, pane: this.#pane });
+    return true;
   }
 
   request(type, payload) {

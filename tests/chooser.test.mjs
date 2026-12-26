@@ -18,6 +18,7 @@ class Element extends EventTarget {
   }
   attrs = {};
   children = [];
+  style = {};
   value = '';
   className = '';
   dataset = {};
@@ -151,6 +152,12 @@ async function fixture(t, {prefs = {}, field = {}, authorized = true} = {}) {
     attachments: () => sent.filter(msg => msg.type === 'attach')};
 }
 
+const openDialog = () => document.querySelector('dialog[open]');
+const action = name => openDialog().querySelectorAll('button').find(b => b.title === name);
+// Menus and dialogs load on first use. Wait for the surface, never a fixed delay.
+const dialogReady = (t, check = () => true) =>
+  t.waitFor(() => assert.ok(openDialog() && check(openDialog())), {interval:5, timeout:2000});
+
 test('mismatched handshakes and rejected sessions cannot access local data', async t => {
   const f = await fixture(t,{authorized:false,prefs:{showClipboard:true,showDownloads:true},field:{accept:'image/*'}});
   await f.hello({source:{}});
@@ -279,7 +286,8 @@ test('identical import metadata does not alias distinct bytes and tray can reord
   second.click();
   await settle();
   f.nodes.review.click();
-  const dialog = document.querySelector('dialog[open]');
+  await dialogReady(t);
+  const dialog = openDialog();
   dialog.querySelectorAll('button').find(b => b.title === 'Move later').click();
   dialog.querySelectorAll('button').find(b => b.title === 'Done').click();
   await settle();
@@ -298,8 +306,8 @@ test('foreign upload host requires explicit confirmation even with quick attachm
   pick.click();
   await settle();
   f.nodes.attach.click();
-  await settle();
-  const dialog = document.querySelector('dialog[open]');
+  await dialogReady(t);
+  const dialog = openDialog();
   const warning = dialog.querySelector('p').children.join('');
   assert.ok(warning.includes(origin));
   assert.ok(warning.includes('parent.test'));
@@ -353,7 +361,8 @@ test('unavailable clipboard shows a manual paste hint and missing capture never 
   assert.match(f.nodes.notice.children.join(''), /Ctrl\+V/);
   assert.equal(f.nodes.capture, undefined);
   f.nodes.more.click();
-  const menu = document.querySelector('dialog[open]');
+  await dialogReady(t);
+  const menu = openDialog();
   menu.querySelectorAll('button').find(b => b.title === 'Capture area').click();
   await settle();
   assert.equal(f.sent.at(-1).type, 'capture');
@@ -366,7 +375,8 @@ test('More omits Capture area for fields that cannot accept images', async t => 
   const f = await fixture(t, {field:{accept:'.pdf'}});
   await f.open();
   f.nodes.more.click();
-  const menu = document.querySelector('dialog[open]');
+  await dialogReady(t);
+  const menu = openDialog();
   assert.equal(menu.querySelectorAll('button').some(b => b.title === 'Capture area'), false);
   menu.close();
   await settle();
@@ -382,16 +392,14 @@ test('same host on a different port does not inherit one-click attachment', asyn
   assert.equal(f.attachments().length,0);
   assert.equal(f.nodes.tray.hidden,false);
   f.nodes.attach.click();
-  await settle();
-  const dialog = document.querySelector('dialog[open]');
+  await dialogReady(t);
+  const dialog = openDialog();
   assert.ok(dialog.querySelector('p').children.join('').includes(':8443'));
   dialog.querySelector('.cancel').click();
   await settle();
   assert.equal(f.attachments().length,0);
 });
 
-const openDialog = () => document.querySelector('dialog[open]');
-const action = name => openDialog().querySelectorAll('button').find(b => b.title === name);
 test('a document size hint leaves an explicit cancel and attach-anyway path', async t => {
   const f = await fixture(t, {field:{maxBytes:2}});
   await f.open();
@@ -399,7 +407,7 @@ test('a document size hint leaves an explicit cancel and attach-anyway path', as
   pick.click();
   await settle();
   f.nodes.attach.click();
-  await settle();
+  await dialogReady(t);
   assert.equal(f.attachments().length,0);
   assert.equal(action('Prepare smaller images'),undefined);
   action('Cancel').click();
@@ -407,7 +415,7 @@ test('a document size hint leaves an explicit cancel and attach-anyway path', as
   assert.equal(f.nodes.stack.inert,false);
   assert.equal(f.nodes.count.textContent,'1 selected');
   f.nodes.attach.click();
-  await settle();
+  await dialogReady(t);
   assert.ok(f.nodes.stack.inert);
   action('Attach anyway').click();
   const payload = await f.attachment;
@@ -420,6 +428,7 @@ test('reviewing a numbered version never triggers one-click attachment', async t
   await f.open();
   await f.add(file('Draft.txt','text'),file('Draft (1).txt','revision'));
   f.nodes.more.click();
+  await dialogReady(t);
   action('Review similar files').click();
   await t.waitFor(()=>assert.ok(openDialog()?.querySelector('.similar-file')));
   openDialog().querySelector('.similar-file').click();
@@ -470,6 +479,7 @@ test('explicit search can read an excerpt, clear it, and leave the original atta
   await settle();
   assert.equal(f.nodes.files.querySelectorAll('.pick').length,0);
   f.nodes.more.click();
+  await dialogReady(t);
   action('Search inside files').click();
   await t.waitFor(()=>assert.ok(openDialog() && action('Read files locally')));
   action('Read files locally').click();

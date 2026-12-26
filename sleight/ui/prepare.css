@@ -1,41 +1,50 @@
+/* A form, then a before and after pair. The footer stays in reach. */
 .prepare {
-  padding:0; width:min(540px,calc(100vw - 24px)); max-width:none;
-  max-height:calc(100vh - 24px); overflow:hidden;
+  width:min(560px,calc(100vw - 24px)); max-width:none; max-height:calc(100vh - 24px);
+  padding:0; overflow:hidden; border-radius:var(--radius);
 }
-.prepare[open] {display:flex; flex-direction:column; animation:appear .14s var(--ease)}
+.prepare[open] {display:flex; flex-direction:column; animation:prepare-in .14s var(--ease)}
+@keyframes prepare-in {from {opacity:0; transform:translateY(4px)}}
 .prepare header,.prepare footer,.prep-nav {display:flex; align-items:center; gap:8px}
-.prepare header,.prepare footer {flex:none; padding:12px 17px}
-.prepare header {justify-content:space-between; border-bottom:1px solid var(--line)}
-.prepare h2 {font-size:17px; letter-spacing:-.02em; font-weight:650}
-.prepare h3 {font-size:13px; margin:17px 0 10px; font-weight:600}
-.prepare footer {justify-content:flex-end; border-top:1px solid var(--line)}
-.prep-content {min-height:0; overflow:auto; padding:16px 18px; overflow-wrap:anywhere}
+.prepare header {flex:none; justify-content:space-between; padding:9px 8px 9px 16px; border-bottom:1px solid var(--line)}
+.prepare h2 {font-size:15px; font-weight:620; letter-spacing:-.01em}
+.prepare h3 {font-size:13px; font-weight:600; margin:18px 0 10px; padding-top:16px; border-top:1px solid var(--line)}
+.prepare footer {flex:none; justify-content:flex-end; padding:11px 16px; border-top:1px solid var(--line)}
+.prepare footer .btn {height:36px}
+.prep-content {min-height:0; overflow:auto; overscroll-behavior:contain; padding:16px; overflow-wrap:anywhere}
 .prep-fields {margin:0}
 .prep-fields > button {margin-top:8px}
-.prep-label {display:grid; gap:5px; font-size:13px; font-weight:550; min-width:0}
+.prep-label {display:grid; gap:6px; min-width:0; font-size:13px; font-weight:550}
 .prep-label input,.prep-label select {
-  width:100%; border:1px solid var(--border); border-radius:8px; background:var(--surface);
-  height:35px; padding:0 9px; font-weight:400; min-width:0;
+  width:100%; min-width:0; height:36px; padding:0 10px; border:1px solid var(--control);
+  border-radius:8px; background:var(--surface); font-size:14px; font-weight:400;
 }
-.prep-note,.prep-status {font-size:12.5px; color:var(--muted); margin-top:7px}
+.prep-label input::placeholder {color:var(--subtle)}
+.prep-note,.prep-status {font-size:12.5px; line-height:1.5; color:var(--muted); margin-top:7px}
 .prep-status:empty {display:none}
 .prep-status.error {color:var(--danger)}
-.prepare progress {width:100%; accent-color:var(--primary)}
 .prep-options {display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:10px}
-.prep-check {display:flex; align-items:center; gap:9px; font-size:13px; margin-top:13px}
-.prep-check input {flex:none; margin:0; width:16px; height:16px}
-.prep-nav {justify-content:center; margin-bottom:12px; font-size:13px}
+.prep-check {display:flex; align-items:center; gap:10px; min-height:28px; margin-top:8px; font-size:13.5px; cursor:pointer}
+.prep-check input {flex:none; margin:0; width:16px; height:16px; cursor:pointer}
+.prep-nav {justify-content:center; margin-bottom:12px; font-size:13px; font-variant-numeric:tabular-nums}
+.prep-nav > span {min-width:92px; text-align:center}
 .prep-pair {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px}
-.prep-side {display:grid; gap:5px; min-width:0; align-content:start}
-.prep-side strong,.prep-side bdi {font-size:13px; font-weight:600; unicode-bidi:isolate}
+.prep-side {display:grid; gap:3px; min-width:0; align-content:start}
+.prep-side strong {font-size:12.5px; font-weight:550; color:var(--muted)}
+.prep-side bdi {font-size:14px; font-weight:590; unicode-bidi:isolate}
 .prep-side small {font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums}
-.prep-side img {width:100%; height:clamp(85px,27vh,185px); object-fit:contain; background:var(--surface); border-radius:9px; margin:4px 0}
-.prep-review .prep-note {margin-top:15px}
-@media(max-width:410px) {
+.prep-side img {width:100%; height:clamp(85px,30vh,210px); margin:4px 0 6px; object-fit:contain; border-radius:8px; background:var(--surface)}
+.prep-review .prep-note {margin-top:14px; padding-top:10px; border-top:1px solid var(--line)}
+@media(max-width:440px) {
   .prep-options {grid-template-columns:1fr 1fr}
   .prep-options .prep-label:first-child {grid-column:1/-1}
-  .prepare header,.prepare footer {padding:8px 10px}
-  .prepare footer {gap:3px}
-  .prepare footer .btn {padding:0 7px}
+  .prepare header {padding-left:12px}
+  .prepare footer {gap:4px; padding:8px 10px}
+  .prepare footer .btn {padding:0 9px}
   .prep-content {padding:12px}
+}
+@media(max-height:360px) {
+  .prepare header {padding-block:3px}
+  .prepare footer {padding-block:5px}
+  .prepare footer .btn {height:32px}
 }

@@ -28,18 +28,12 @@ export function applyPrepared(app, items, results) {
 export async function prepareSelection(app, items = app.selection.items) {
   if (!items.length) return;
   const {prepareFiles} = await import('./prepare.js');
-  app.session.resize(true);
-  try {
-    const results = await prepareFiles(items, {field: app.session.field});
-    if (!results) return;
-    const count = applyPrepared(app, items, results);
-    if (count) {
-      app.go('recent');
-      notify(count === 1 ? 'Prepared copy selected.' : count + ' prepared copies selected.');
-    }
-  } finally {
-    app.session.resize(false);
-  }
+  const results = await app.fullSize(() => prepareFiles(items, {field: app.session.field}));
+  if (!results) return;
+  const count = applyPrepared(app, items, results);
+  if (!count) return;
+  app.go('recent');
+  notify(count === 1 ? 'Prepared copy selected.' : count + ' prepared copies selected.');
 }
 
 export function needsPreparation(field, item) {

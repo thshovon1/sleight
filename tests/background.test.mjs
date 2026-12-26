@@ -52,7 +52,15 @@ test('reject malformed, mismatched and disabled requests', async () => {
   assert.equal((await send(open, { ...bridge, tab: { ...sample, incognito: true } })).ok, false);
   local.offSites = ['example.com'];
   assert.equal((await send(open)).ok, false);
+  // Either the visited site or the embedded form's own host can be switched off.
+  const embedded = { ...bridge, frameId: 5, url: 'https://forms.example.net/', origin: 'https://forms.example.net' };
+  const inner = { ...open, field: { ...field, origin: embedded.origin } };
+  assert.equal((await send(inner, embedded)).ok, false);
+  local.offSites = ['forms.example.net'];
+  assert.equal((await send(inner, embedded)).ok, false);
   local.offSites = [];
+  assert.ok((await send(inner, embedded)).ok);
+  await send({ type: 'fp:end-session', sessionId }, embedded);
 });
 
 test('sessions are tab-bound, one-use, origin checked and atomically claimed', async () => {
@@ -69,6 +77,38 @@ test('sessions are tab-bound, one-use, origin checked and atomically claimed', a
   assert.equal((await send(start, { ...bridge, documentId: 'another' })).ok, false);
   await send({ type: 'fp:end-session', sessionId });
   assert.equal((await send(start)).ok, false);
+});
+
+test('opening reads the site switch and session records together and writes nothing when switched off', async t => {
+  const reads = [];
+  const { session: records, local: settings } = chrome.storage;
+  const gate = Promise.withResolvers();
+  const watch = (area, name) => {
+    const { get } = area;
+    area.get = async key => {
+      reads.push(name);
+      await gate.promise;
+      return get(key);
+    };
+    t.after(() => { area.get = get; });
+  };
+  watch(records, 'session');
+  watch(settings, 'local');
+  local.offSites = ['example.com'];
+  const before = structuredClone(session.chooserSessions);
+  const answer = send(open);
+  await new Promise(setImmediate);
+  assert.deepEqual(reads.sort(), ['local', 'session'], 'one read waited for the other');
+  gate.resolve();
+  assert.equal((await answer).ok, false);
+  assert.deepEqual(session.chooserSessions, before);
+  local.offSites = [];
+});
+
+test('a cancelled click cannot leave its session behind', async () => {
+  const results = await Promise.all([send(open), send({ type: 'fp:end-session', sessionId })]);
+  assert.deepEqual(results.map(result => result.ok), [true, true]);
+  assert.equal(session.chooserSessions[sessionId], undefined);
 });
 
 test('sessions accept only positive integer byte hints up to one GiB', async () => {

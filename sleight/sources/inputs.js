@@ -3,6 +3,9 @@ import { fileType } from '../shared/files.js';
 const MAX_BYTES = 1024 ** 3;
 const DOWNLOAD_LIMIT = 400;
 const CLIPBOARD_LIMIT = 100;
+const VERIFY_COUNT = 16;
+const VERIFY_BYTES = 32 * 1024 ** 2;
+const VERIFY_SLOTS = 2;
 const PNG_PREFIX = 'data:image/png;base64,';
 
 function checkSize(size, name) {
@@ -126,8 +129,10 @@ export function fromFiles(files, source = 'local') {
     let copy;
     items.push({
       // A different file can share a name, byte count and modification time.
-      // Only a verified digest may transfer selection or indexed text across reads.
+      // This opaque key never changes. Only a verified digest gives a clipboard
+      // image an identity that may stand for the same picture in another read.
       id: source + ':' + crypto.randomUUID(), source, name, time, type, size: file.size,
+      ...(source === 'clipboard' && {sourceName: file.name, pending: type.startsWith('image/')}),
       async load({maxBytes, signal} = {}) {
         signal?.throwIfAborted();
         checkSize(file.size, name);
@@ -199,44 +204,95 @@ async function readImages() {
   return files;
 }
 
-// Synthetic screenshot filenames and timestamps change on every read. A full
-// digest lets a paste and an automatic read refer to the same picture. Bound
-// work on large Explorer selections, leaving other files lazy and selectable.
-export async function clipboardItems(files, allowed = () => true) {
-  const items = fromFiles(files, 'clipboard');
-  let budget = 32 * 1024 ** 2;
-  const occurrences = new Map();
-  for (const [index, item] of items.entries()) {
-    if (!item.type.startsWith('image/')) continue;
-    if (!allowed(item) || !item.size || item.size > budget || index >= 16) continue;
-    budget -= item.size;
-    try {
-      const file = await item.load();
-      const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
-      item.clipKey = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
-      const key = 'clipboard:' + item.clipKey + ':' + encodeURIComponent(files[index].name.toWellFormed());
-      const ordinal = occurrences.get(key) || 0;
-      occurrences.set(key, ordinal + 1);
-      item.id = key + ':' + ordinal;
-    } catch {
-      // Never drop an item solely because identity could not be established.
-    }
-  }
-  return items;
+// A task boundary, so queued input and paint run before the next file read.
+function breathe() {
+  if (globalThis.scheduler?.yield) return scheduler.yield();
+  return new Promise(resolve => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => {
+      port1.close();
+      resolve();
+    };
+    port2.postMessage(null);
+  });
 }
 
-export async function readClipboard(allowed) {
+// Bound work on large Explorer selections. Other files stay lazy and selectable.
+function verifiable(items, allowed) {
+  let budget = VERIFY_BYTES;
+  return items.slice(0, VERIFY_COUNT).filter(item => {
+    if (!item.type.startsWith('image/') || !allowed(item) || !item.size || item.size > budget) return false;
+    budget -= item.size;
+    return true;
+  });
+}
+
+async function digestClip(item) {
+  const file = await item.load();
+  const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+// Every batch in the picker shares these slots, in the order it arrived, so
+// overlapping pastes never hold more than two whole files in memory.
+let hashing = 0;
+const waiting = [];
+async function inSlot(task) {
+  if (hashing < VERIFY_SLOTS) hashing++;
+  else await new Promise(resolve => waiting.push(resolve));
+  try {
+    return await task();
+  } finally {
+    const next = waiting.shift();
+    if (next) next();
+    else hashing--;
+  }
+}
+
+// Synthetic screenshot filenames and timestamps change on every read. A full
+// digest lets a paste and an automatic read refer to the same picture. The
+// items are already usable, so this runs behind them. Digests may finish in any
+// order. Identities are assigned together, in file order, so equal members of
+// one batch always get the same ordinals. Cancelled work assigns no identity.
+export async function verifyClips(items, { allowed = () => true, signal } = {}) {
+  const settle = () => { for (const item of items) item.pending = false; };
+  const digests = new Map();
+  signal?.addEventListener('abort', settle, { once: true });
+  await Promise.all(verifiable(items, allowed).map(item => inSlot(async () => {
+    await breathe();
+    if (signal?.aborted) return;
+    // An unreadable image stays available. It only has no identity.
+    const digest = await digestClip(item).catch(() => null);
+    if (digest) digests.set(item, digest);
+  })));
+  signal?.removeEventListener('abort', settle);
+  settle();
+  if (signal?.aborted) return;
+
+  const occurrences = new Map();
+  for (const item of items) {
+    const clipKey = digests.get(item);
+    if (!clipKey) continue;
+    const key = 'clipboard:' + clipKey + ':' + encodeURIComponent(item.sourceName.toWellFormed());
+    const ordinal = occurrences.get(key) || 0;
+    occurrences.set(key, ordinal + 1);
+    item.clipKey = clipKey;
+    item.identity = key + ':' + ordinal;
+    delete item.refreshSlot;
+  }
+}
+
+export async function readClipboard() {
   const files = probePaste() ?? await readImages().catch(() => {
     throw new Error('Clipboard access unavailable. Press Ctrl+V to paste files.');
   });
-  const items = await clipboardItems(files, allowed);
+  const items = fromFiles(files, 'clipboard');
   // Repeated focus events may present the same unverified image. Its slot
   // only replaces an old automatic tile, never its selection or search data.
   for (const [i, item] of items.entries()) {
-    if (!item.clipKey && item.type.startsWith('image/')) {
-      const time = isScreenshot(files[i]) ? 0 : item.time;
-      item.refreshSlot = [item.type, item.size, time, files[i].name].join(':');
-    }
+    if (!item.type.startsWith('image/')) continue;
+    const time = isScreenshot(files[i]) ? 0 : item.time;
+    item.refreshSlot = [item.type, item.size, time, item.sourceName].join(':');
   }
   return items;
 }

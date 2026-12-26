@@ -1,5 +1,5 @@
 import { byId, notify, button, element } from './elements.js';
-import { menu } from './sheets.js';
+import { menu, pressOnce } from './sheets.js';
 
 // Keep content extraction an explicit operation, isolated to this picker.
 export async function indexContents(app) {
@@ -18,6 +18,7 @@ export async function indexContents(app) {
   const controller = new AbortController();
   const stop = () => controller.abort();
   const panel = element('dialog', 'sheet indexing');
+  pressOnce(panel);
   panel.setAttribute('aria-label', 'Reading file contents');
   const progress = element('progress');
   const label = element('p', '', 'Preparing search…');

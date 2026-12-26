@@ -54,6 +54,10 @@ function newRow(name, symbol) {
 const confirmDialog = byId('confirm');
 byId('cancel').onclick = () => confirmDialog.close('cancel');
 byId('accept').onclick = () => confirmDialog.close('accept');
+// The press that opened this question can still be held. Never let it answer.
+confirmDialog.addEventListener('keydown', event => {
+  if (event.repeat && (event.key === 'Enter' || event.key === 'Escape')) event.preventDefault();
+});
 
 function confirmChange(title, body, action) {
   byId('confirm-title').textContent = title;
@@ -229,7 +233,9 @@ function bindNavigation() {
 async function init() {
   icons();
   byId('version').textContent = 'Sleight ' + chrome.runtime.getManifest().version;
-  if (/Mac/.test(navigator.platform)) byId('mod-key').textContent = '⌘';
+  if (/Mac/.test(navigator.platform)) {
+    for (const id of ['mod-key', 'attach-key']) byId(id).textContent = '⌘';
+  }
   if (privateWindow) {
     byId('private-note').hidden = false;
     document.querySelectorAll('.regular-only, nav a[href="#storage"]').forEach(node => { node.hidden = true; });
@@ -264,6 +270,8 @@ async function init() {
       else await clearSaved(source);
       if (source === 'pinned') await forgetAllPins();
       await refreshStored(source);
+      // The button is disabled now and would drop keyboard focus.
+      if (button.disabled) byId('storage-title').focus({preventScroll: true});
       notify(source === 'pinned' ? 'Pins removed' : source === 'history' ? 'Clipboard history cleared' : 'Previews cleared');
     });
   }

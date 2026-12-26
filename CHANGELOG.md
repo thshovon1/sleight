@@ -1,6 +1,24 @@
 # Changelog
 
-All notable changes to Sleight are listed here. The source of 1.0.0 to 1.4.0 isn't in this repository's history. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+All notable changes to Sleight are listed here. The tags of 1.3.0 to 1.4.0 hold the packaged extension, and the source starts at 1.4.1. Packages of 1.0.0 to 1.2.0 aren't available. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [4.0.0] - 2026-12-26
+
+### Added
+
+- **Preview pane** beside the files. Space or the eye opens it, the arrow keys move it, and its own button adds or removes the file. In a narrow window it takes the place of the list.
+- **New clipboard item** button when a copied image arrives while you are further down the list.
+- Long file names keep their ending visible, so `Report … v3 final.pdf` and `Report … v4 final.pdf` stay easy to tell apart.
+
+### Changed
+
+- **Pasted and copied images appear at once.** You can attach them right away, and checking for duplicates happens afterwards.
+- **The list has one size** from the moment it opens. Late clipboard items, downloads and selections no longer resize or move it. Only the full preview and the editors make the panel taller.
+- A file that arrives while you press the mouse button no longer changes what the click chooses. The file under the pointer stays in place when others are inserted above it.
+- One press of Esc closes one level: dialog, preview, filters, picker.
+- Menus, dialogs, the editor and the full preview load on first use.
+- New design for the picker, toolbar menu, settings and every dialog, in dark and light.
+- The permissions, the storage format and all limits are the same as in 3.0.0.
 
 ## [3.0.0] - 2026-12-17
 
@@ -61,7 +79,7 @@ A rewrite. Sleight now runs straight from the `sleight/` folder as plain JavaScr
 - `npm run media` rebuilds the README pictures from the real extension (`test/e2e/media.spec.ts`, `scripts/make-media.mjs`).
 - Regression tests for all three sizing fixes. Each one fails on 1.4.0 and passes now in a headed run with classic scrollbars.
 
-## 1.4.0 - 2026-12-10
+## [1.4.0] - 2026-12-10
 
 ### Added
 
@@ -82,19 +100,19 @@ A rewrite. Sleight now runs straight from the `sleight/` folder as plain JavaScr
 - Attaching a large copied file no longer crashes the page's renderer: the bytes are copied in 8 MB parts first.
 - Copied folders, and files moved or deleted since they were copied, are left out instead of failing on attach.
 
-## 1.3.2 - 2026-12-10
+## [1.3.2] - 2026-12-10
 
 ### Added
 
 - File pickers a site opens from script reach Sleight too, as Microsoft Teams and other chat and mail apps do. This covers file fields the site never adds to the page, and `showPicker()`. It is done by a 1.6 KB hook in the page's own world.
 
-## 1.3.1 - 2026-12-10
+## [1.3.1] - 2026-12-10
 
 ### Changed
 
 - Finished panel header: a ⋯ options menu with the per-site switch and settings, and a separate close button.
 
-## 1.3.0 - 2026-12-10
+## [1.3.0] - 2026-12-10
 
 ### Changed
 
@@ -129,7 +147,12 @@ A rewrite. Sleight now runs straight from the `sleight/` folder as plain JavaScr
 
 - First release, as Framepick: a panel in place of the file dialog, with the clipboard image, recent downloads filtered by the field's `accept` rule, crop, and **Capture area**.
 
+[4.0.0]: https://github.com/thshovon1/sleight/releases/tag/v4.0.0
 [3.0.0]: https://github.com/thshovon1/sleight/releases/tag/v3.0.0
 [2.1.0]: https://github.com/thshovon1/sleight/releases/tag/v2.1.0
 [2.0.0]: https://github.com/thshovon1/sleight/releases/tag/v2.0.0
 [1.4.1]: https://github.com/thshovon1/sleight/releases/tag/v1.4.1
+[1.4.0]: https://github.com/thshovon1/sleight/releases/tag/v1.4.0
+[1.3.2]: https://github.com/thshovon1/sleight/releases/tag/v1.3.2
+[1.3.1]: https://github.com/thshovon1/sleight/releases/tag/v1.3.1
+[1.3.0]: https://github.com/thshovon1/sleight/releases/tag/v1.3.0

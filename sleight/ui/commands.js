@@ -1,9 +1,23 @@
+import { IMAGE_BYTES } from '../media/formats.js';
 import { canEdit, category, formatSize } from '../shared/files.js';
 import { setSite } from '../shared/prefs.js';
 import { saveItem, removeSaved } from '../sources/vault.js';
-import { menu, confirmAction } from './sheets.js';
+import { menu, confirmAction, shortcutSheet } from './sheets.js';
 import { applyPrepared, prepareSelection } from './prepare-selection.js';
 import { notify } from './elements.js';
+
+const modifier = /Mac/.test(navigator.platform) ? '⌘' : 'Ctrl';
+const shortcuts = [
+  [['/'], 'Search'],
+  [['↑', '↓', '←', '→'], 'Move through files'],
+  [['Space'], 'Open or close the preview'],
+  [['Enter'], 'Choose the focused file'],
+  [[modifier, 'Enter'], 'Attach the selection'],
+  [[modifier, 'V'], 'Add copied images or files'],
+  [['PgUp', 'PgDn'], 'Change PDF pages in the preview'],
+  [['+', '-', '0'], 'Zoom in, out or fit'],
+  [['Esc'], 'Close the preview, filters, then the picker'],
+];
 
 export async function showOptions(app) {
   const { field } = app.session;
@@ -36,14 +50,8 @@ export async function showOptions(app) {
     case 'settings': await app.settings(); break;
     case 'disable': await setSite(field.site, true); break;
     case 'keys':
-      await menu('Keyboard shortcuts', 'Hold Shift when clicking an upload button to open the system file picker.', [
-        ['search', 'search', '/   Search by name, type, date or size'],
-        ['paste', 'clipboard', 'Ctrl + V   Add another clipboard image'],
-        ['preview', 'eye', 'Space   Preview · ← / → to navigate'],
-        ['enter', 'check', 'Enter   Choose focused file'],
-        ['attach', 'enter', 'Ctrl + Enter   Attach selection'],
-        ['close', 'x', 'Esc   Clear filters or close'],
-      ]);
+      await shortcutSheet('Keyboard shortcuts',
+        'Hold Shift when clicking an upload button to open the system file picker.', shortcuts);
   }
 }
 
@@ -72,8 +80,10 @@ export async function showItemOptions(app, item) {
     captured && ['discard', 'trash', 'Discard capture', true],
   ]);
   switch (action) {
-    case 'preview': return inspect(app, item, false);
-    case 'edit': return inspect(app, item, true);
+    case 'preview':
+      if (app.inspector?.item?.id !== item.id) return app.preview(item);
+      break;
+    case 'edit': return editItem(app, item);
     case 'prepare': return prepareSelection(app, [item]);
     case 'collection': return (await import('./workspace.js')).pickCollection(app, item);
     case 'pin':
@@ -85,15 +95,18 @@ export async function showItemOptions(app, item) {
     }
     case 'remove':
       if (pinned && !await confirmAction('Remove pinned copy?', 'This deletes the copy kept by Sleight. The original remains in its folder.', 'Remove copy')) return;
+      app.gallery.leaving(item);
       await removeSaved(item.id);
       if (pinned) await app.workspace?.forgetPin(item.id).catch(() => {});
       app.selection.remove(item.id);
+      app.selectionChanged();
       if (history) await app.clips.refreshHistory();
       else await app.catalog.refresh(item.source);
       break;
     case 'discard': {
       const result = await chrome.runtime.sendMessage({type: 'fp:discard-capture', createdAt: item.createdAt});
       if (!result?.ok) throw new Error('Could not discard the capture.');
+      app.gallery.leaving(item);
       app.selection.remove(item.id);
       await app.catalog.refresh('capture');
       break;
@@ -112,30 +125,30 @@ export async function showItemOptions(app, item) {
   }
 }
 
-export async function inspect(app, item, edit) {
+const previewable = new Set(['image', 'pdf', 'audio', 'video', 'text']);
+
+// The full-size view covers the picker and walks the current results. It
+// returns the file on screen when it closed, so the pane can stay with it.
+export async function openQuickLook(app, item) {
+  const { quickLook } = await import('../media/preview.js');
+  const candidates = app.gallery.visibleItems.filter(row =>
+    !row.locked && !row.networkShare && previewable.has(category(row)));
+  return app.fullSize(() => quickLook(candidates.includes(item) ? candidates : [item], item, {
+    thumbnail: row => app.gallery.thumbnail(row), busy: on => app.gallery.prioritize(on),
+  }));
+}
+
+export async function editItem(app, item) {
   if (item.locked) return app.access();
-  const kind = category(item);
-  if (!edit && !['image', 'pdf', 'audio', 'video', 'text'].includes(kind)) {
-    return menu(item.name, describe(item) + '. Preview is unavailable for this file type.', []);
-  }
-  const limit = { image: 40, pdf: 32, text: 32 }[kind] || 1024;
-  const maxBytes = limit * 1024 ** 2;
-  if (item.size > maxBytes) throw new Error('Choose a file up to ' + limit + ' MB to ' + (edit ? 'edit.' : 'preview.'));
-  app.session.resize(true);
-  try {
-    if (!edit) {
-      const { quickLook } = await import('../media/preview.js');
-      const candidates = app.gallery.visibleItems.filter(row => !row.locked && !row.networkShare &&
-        ['image', 'pdf', 'audio', 'video', 'text'].includes(category(row)));
-      return await quickLook(candidates.includes(item) ? candidates : [item], item);
-    }
-    const [file, module] = await Promise.all([item.load({maxBytes}), import('../media/studio.js')]);
-    const edited = await module.editImage(file, { accept: app.session.field.accept });
-    if (!edited) return;
-    applyPrepared(app, [item], [edited]);
-    app.go('recent');
-    notify('Edited copy selected. The original is unchanged.');
-  } finally {
-    app.session.resize(false);
-  }
+  if (item.size > IMAGE_BYTES) throw new Error('Choose an image up to 40 MB to edit.');
+  const edited = await app.fullSize(async () => {
+    const [file, { editImage }] = await Promise.all([
+      item.load({maxBytes: IMAGE_BYTES}), import('../media/studio.js'),
+    ]);
+    return editImage(file, { accept: app.session.field.accept });
+  });
+  if (!edited) return;
+  applyPrepared(app, [item], [edited]);
+  app.go('recent');
+  notify('Edited copy selected. The original is unchanged.');
 }
