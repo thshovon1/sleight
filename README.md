@@ -17,6 +17,8 @@
 
 <img src="docs/media/demo.webp" alt="Demo: Add photos is clicked, Sleight opens, two photos are picked, a third is previewed and added, and all three are attached to the page." width="92%">
 
+<br>
+
 <sub>Recorded with the real extension on a made-up website.</sub>
 
 </div>
