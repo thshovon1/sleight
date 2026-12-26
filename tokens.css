@@ -15,6 +15,7 @@
   --bg-hover: rgba(17, 24, 39, 0.045);
   --bg-press: rgba(17, 24, 39, 0.08);
   --page: #f4f5f7;
+  --bg-pop: #ffffff;
 
   /* Lines */
   --line: rgba(17, 24, 39, 0.08);
@@ -80,6 +81,7 @@
     --bg-hover: rgba(255, 255, 255, 0.055);
     --bg-press: rgba(255, 255, 255, 0.09);
     --page: #141518;
+    --bg-pop: #25262c;
 
     --line: rgba(255, 255, 255, 0.075);
     --line-strong: rgba(255, 255, 255, 0.15);
@@ -117,7 +119,7 @@
 
     --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
     --shadow-2: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 16px -4px rgba(0, 0, 0, 0.45);
-    --shadow-pop: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 10px 24px -6px rgba(0, 0, 0, 0.5), 0 24px 48px -16px rgba(0, 0, 0, 0.6);
+    --shadow-pop: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 10px 24px -6px rgba(0, 0, 0, 0.5), 0 24px 48px -16px rgba(0, 0, 0, 0.6);
   }
 }
 

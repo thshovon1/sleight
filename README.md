@@ -1,4 +1,4 @@
-# Sleight 1.3.0
+# Sleight 1.3.1
 
 The extension as it was packaged on 10 December 2026. To use it, load this folder with **Load unpacked** in Chrome 123 or later.
 

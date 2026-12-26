@@ -15,12 +15,18 @@ body.in .panel { animation: fp-enter 220ms var(--ease-out) both; }
 .target .t { font-weight: 600; color: var(--text); }
 .target .s { color: var(--text-3); }
 .spacer { flex: 1; }
-.browse { margin-right: 4px; }
+.browse { margin-right: 2px; }
 .browse svg { color: var(--text-2); }
+/* The options button wears the same outline as Show all files, so the two read as one toolbar. */
+.btn.sq { width: 32px; padding: 0; color: var(--text-2); }
+.btn.sq:hover, .btn.sq[aria-expanded="true"] { color: var(--text); }
+.btn.sq[aria-expanded="true"] { background: var(--bg-muted); }
+.head-sep { flex: none; width: 1px; height: 20px; margin: 0 4px; background: var(--line-strong); }
+.head .icon-btn svg { width: 16px; height: 16px; }
 .menu-wrap { position: relative; flex: none; }
 .menu {
   position: absolute; top: calc(100% + 6px); right: -2px; z-index: 10; min-width: 248px; padding: 5px;
-  background: var(--bg); border-radius: var(--radius); box-shadow: var(--shadow-pop);
+  background: var(--bg-pop); border-radius: var(--radius); box-shadow: var(--shadow-pop);
   transform-origin: top right; animation: fp-pop var(--t) var(--ease-out);
 }
 .menu-item {
@@ -74,10 +80,16 @@ body.in .panel { animation: fp-enter 220ms var(--ease-out) both; }
   display: none; place-items: center;
   background: rgba(14, 16, 20, 0.28); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.95), 0 1px 3px rgba(0, 0, 0, 0.25);
   backdrop-filter: blur(4px);
-  transition: background-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+  opacity: 0; transform: scale(0.85);
+  transition: opacity var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
 }
 .selectable .check { display: grid; }
+/* The circles show on the tile under the pointer or keyboard, and on every tile once something is picked. */
+.cell:hover .check, .cell:has(:focus-visible) .check, body.selecting .check { opacity: 1; transform: none; }
+body.quiet-focus:not(.selecting) .cell:has(:focus-visible):not(:hover) .check { opacity: 0; transform: scale(0.85); }
 .check svg { width: 12px; height: 12px; color: #fff; opacity: 0; transition: opacity var(--t-fast) var(--ease); }
+/* On a file icon rather than a picture, the circle sits on the tile's own surface. */
+.tile:has(> .glyph) .check { background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--text-3), var(--shadow-1); backdrop-filter: none; }
 .tile[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); transform: none; }
 .tile[aria-pressed="true"] .check { background: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent), 0 1px 3px rgba(0, 0, 0, 0.25); transform: scale(1.04); }
 .tile[aria-pressed="true"] .check svg { opacity: 1; color: var(--accent-text); }
@@ -93,10 +105,10 @@ body.in .panel { animation: fp-enter 220ms var(--ease-out) both; }
 }
 .tool svg { width: 15px; height: 15px; }
 .tool:hover { background: var(--bg); }
-.cell:hover .tool, .cell:focus-within .tool, .tool:focus-visible { opacity: 1; transform: none; }
+.cell:hover .tool, .cell:has(:focus-visible) .tool, .tool:focus-visible { opacity: 1; transform: none; }
 /* Opened by a click on the page: no focus ring on the first tile until the keyboard is used here. */
 body.quiet-focus .tile:focus-visible { outline: none; }
-body.quiet-focus .cell:focus-within:not(:hover) .tool { opacity: 0; }
+body.quiet-focus .cell:has(:focus-visible):not(:hover) .tool { opacity: 0; }
 
 /* ---------------------------------------------------------------- clipboard */
 .clip-tile { height: 148px; }
@@ -106,16 +118,16 @@ body.quiet-focus .cell:focus-within:not(:hover) .tool { opacity: 0; }
 .clip-meta .dims { margin-top: 1px; color: var(--text-3); font-variant-numeric: tabular-nums; font-size: 11.5px; }
 .clip-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
 .clip-empty {
-  display: flex; flex-direction: column; justify-content: center; gap: 8px; height: 148px; padding: 14px;
+  display: flex; flex-direction: column; justify-content: center; gap: 8px; min-height: 148px; padding: 14px;
   border-radius: var(--radius); background: var(--bg-subtle); box-shadow: inset 0 0 0 1px var(--line);
   color: var(--text-2); font-size: 12px; line-height: 1.4;
 }
 .clip-empty .ic {
-  display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
   background: var(--bg); box-shadow: inset 0 0 0 1px var(--line), var(--shadow-1); color: var(--text-3);
 }
 .clip-empty .ic svg { width: 16px; height: 16px; }
-.clip-empty p { margin: 0; }
+.clip-empty p { margin: 0; text-wrap: pretty; }
 .clip-empty p + p { color: var(--text-3); font-size: 11.5px; }
 .cap-sec { margin-top: 18px; }
 .cap-tile { height: 96px; }
